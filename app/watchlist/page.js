@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon';
 import LogoEmiten from '../../components/LogoEmiten';
@@ -67,8 +68,10 @@ export default function WatchlistPage() {
           const s = STOCKS.find(x => x.ticker === t);
           return (
             <li key={t}>
-              <LogoEmiten ticker={t} />
-              <span className="grow"><b>{t}</b><small>{s ? s.name : 'Belum ada data'}</small></span>
+              <Link className="emiten" href={`/saham/${t}`}>
+                <LogoEmiten ticker={t} />
+                <span className="grow"><b>{t}</b><small>{s ? s.name : 'Belum ada data'}</small></span>
+              </Link>
               {s && (
                 <span className="price">
                   {formatHarga(s.price)}

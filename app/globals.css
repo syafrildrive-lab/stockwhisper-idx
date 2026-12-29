@@ -103,3 +103,33 @@ small{display:block;color:var(--muted);font-size:12.5px}
 ::view-transition-old(*){animation:none!important;opacity:0!important}
 ::view-transition-group(*),::view-transition-new(*){animation:none!important;opacity:1!important}
 *:not(.pill):not(.loader),*::before,*::after{transition:none!important;animation:none!important;text-shadow:none!important;scroll-behavior:auto!important}
+/* Halaman detail saham */
+.emiten{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.sh-top{display:flex;align-items:center;gap:8px;min-height:48px;margin-left:-10px}
+.sh-head{display:flex;align-items:center;gap:12px;margin-top:8px}
+.sh-head h1{font-size:24px;line-height:1.2}
+.sh-idx{padding:4px 12px;border-radius:99px;background:var(--surface);font-size:12px;font-weight:700}
+.sh-harga{font-size:34px;font-weight:700;margin-top:12px}
+.sh-chart{position:relative;height:220px;margin:14px -18px;touch-action:pan-y;user-select:none}
+.sh-chart svg{display:block;width:100%;height:100%;overflow:visible}
+.sh-titik{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:currentColor;pointer-events:none}
+.sh-label{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;padding:3px 9px;border-radius:8px;background:var(--surface);color:var(--text);font-size:12px;pointer-events:none}
+.sh-kosong{display:grid;place-items:center;height:100%;color:var(--muted)}
+.sh-muat{position:absolute;left:50%;top:50%}
+.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:5px;border-radius:99px;border:1px solid var(--line)}
+.seg button{position:relative;height:36px;font-size:12px;font-weight:600;color:var(--muted)}
+.seg [aria-pressed=true]{color:var(--text)}
+.sh-aksi{display:flex;gap:10px;margin-top:14px}
+.sh-aksi button,.sh-lebih{min-height:46px;border-radius:99px;background:var(--surface);font-weight:600}
+.sh-judul{font-size:12px;letter-spacing:.1em;color:var(--muted);margin:24px 0 8px}
+.stat{padding-block:2px}
+.list.stat li{min-height:46px;justify-content:space-between}
+.list.stat li::after{left:0}
+.list.stat li:last-child::after{display:none}
+.sh-berita{display:block;margin-top:10px}
+.sh-lebih{display:block;margin:12px auto;padding:0 20px}
+.sh-tabel{width:100%;margin-top:10px;border-collapse:collapse;font-size:11px;text-align:right}
+.sh-tabel th,.sh-tabel td{padding:8px 0 8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.sh-tabel th{text-align:right}
+.sh-tabel th:first-child,.sh-tabel td:first-child{text-align:left;padding-left:0}
+.sh-tabel small{font-size:10px}

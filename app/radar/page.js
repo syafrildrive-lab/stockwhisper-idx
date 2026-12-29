@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import LogoEmiten from '../../components/LogoEmiten';
 import { formatHarga, formatPersen } from '../../lib/data';
@@ -44,8 +45,10 @@ export default function RadarPage() {
           <ul className="list">
             {rows.map(s => (
               <li key={s.ticker}>
-                <LogoEmiten ticker={s.ticker} />
-                <span className="grow"><b>{s.ticker}</b><small>VS {desimal(s.vs)}x · {formatHarga(s.lot)} lot</small></span>
+                <Link className="emiten" href={`/saham/${s.ticker}`}>
+                  <LogoEmiten ticker={s.ticker} />
+                  <span className="grow"><b>{s.ticker}</b><small>VS {desimal(s.vs)}x · {formatHarga(s.lot)} lot</small></span>
+                </Link>
                 <span className="price">
                   Rp{formatHarga(s.harga)}
                   <span className={`badge ${s.persen > 0 ? 'up' : s.persen < 0 ? 'down' : ''}`}>{formatPersen(s.persen)}</span>

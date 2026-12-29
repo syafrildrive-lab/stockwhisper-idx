@@ -16,6 +16,8 @@ export default function Nav() {
   const path = usePathname();
   const i = MENU.findIndex(([href]) => href === path);
 
+  if (path.startsWith('/saham/')) return null;
+
   return (
     <nav className="toolbar" aria-label="Navigasi utama">
       {i >= 0 && <span className="pill" style={{ transform: `translateX(${i * 100}%)` }} />}

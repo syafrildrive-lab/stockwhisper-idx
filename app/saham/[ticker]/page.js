@@ -1,0 +1,180 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import LogoEmiten from '../../../components/LogoEmiten';
+import { formatHarga, formatPersen } from '../../../lib/data';
+
+const KEY = 'stockwhisper_watchlist';
+const AWAL = ['BBCA', 'BBRI', 'TLKM', 'ANTM'];
+const FRAME = ['1D', '5D', '1M', '3M', 'YTD', '1Y', '5Y'];
+const simpanan = new Map();
+
+const rp = n => (n == null ? '—' : formatHarga(Math.round(n)));
+const tgl = (t, opsi) => new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', ...opsi }).format(t);
+const sejak = t => {
+  const m = Math.max(1, Math.floor((Date.now() / 1000 - t) / 60));
+  return m < 60 ? `${m} mnt` : m < 1440 ? `${Math.floor(m / 60)} jam` : `${Math.floor(m / 1440)} hr`;
+};
+
+// Pill geser: kelas .pill yang sama dengan menu bawah.
+function Segmen({ pilihan, aktif, pilih }) {
+  return (
+    <div className="seg">
+      <span className="pill" style={{ width: `calc((100% - 10px)/${pilihan.length})`, transform: `translateX(${pilihan.indexOf(aktif) * 100}%)` }} />
+      {pilihan.map(p => <button key={p} aria-pressed={p === aktif} onClick={() => pilih(p)}>{p}</button>)}
+    </div>
+  );
+}
+
+function Grafik({ titik, prev, frame }) {
+  const [i, setI] = useState(null);
+  useEffect(() => setI(null), [frame]);
+  if (titik.length < 2) return <div className="sh-kosong">Data grafik belum tersedia</div>;
+  const nilai = titik.map(p => p[1]);
+  const min = Math.min(prev, ...nilai), max = Math.max(prev, ...nilai);
+  const x = n => (n / (titik.length - 1)) * 100;
+  const y = v => (max === min ? 50 : 92 - ((v - min) / (max - min)) * 80);
+  const naik = nilai.at(-1) >= (frame === '1D' ? prev : nilai[0]);
+  const garis = nilai.map((v, n) => `${x(n)},${y(v)}`).join(' ');
+  const sentuh = e => {
+    const k = e.currentTarget.getBoundingClientRect();
+    setI(Math.round(Math.min(1, Math.max(0, (e.clientX - k.left) / k.width)) * (titik.length - 1)));
+  };
+  const lepas = () => setI(null);
+  const intra = frame === '1D' || frame === '5D';
+  return (
+    <div className={naik ? 'up' : 'down'} style={{ height: '100%' }} onPointerDown={sentuh} onPointerMove={sentuh} onPointerUp={lepas} onPointerLeave={lepas} onPointerCancel={lepas}>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label={`Grafik ${frame}`}>
+        <linearGradient id="isi" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="currentColor" stopOpacity=".35" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+        <polygon points={`0,100 ${garis} 100,100`} fill="url(#isi)" />
+        <line x1="0" x2="100" y1={y(prev)} y2={y(prev)} stroke="var(--muted)" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+        <polyline points={garis} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      {i != null && titik[i] && (
+        <>
+          <span className="sh-titik" style={{ left: `${x(i)}%`, top: `${y(titik[i][1])}%` }} />
+          <span className="sh-label" style={{ left: `clamp(80px, ${x(i)}%, calc(100% - 80px))` }}>
+            {tgl(titik[i][0] * 1000, intra ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', year: 'numeric' })} · Rp{rp(titik[i][1])}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function SahamPage() {
+  const ticker = String(useParams().ticker).toUpperCase();
+  const router = useRouter();
+  const [data, setData] = useState(() => simpanan.get(ticker) || null);
+  const [memuat, setMemuat] = useState(true);
+  const [frame, setFrame] = useState('1D');
+  const [tab, setTab] = useState('Berita');
+  const [jumlah, setJumlah] = useState(5);
+  const [daftar, setDaftar] = useState(AWAL);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (Array.isArray(s)) setDaftar(s);
+    } catch (e) {}
+    fetch(`/api/saham/${ticker}`)
+      .then(r => r.json())
+      .then(d => { if (!d.ok) throw new Error(); simpanan.set(ticker, d); setData(d); })
+      .catch(() => {})
+      .finally(() => setMemuat(false));
+  }, [ticker]);
+
+  const ada = daftar.includes(ticker);
+  const simpan = () => {
+    const baru = ada ? daftar.filter(t => t !== ticker) : [ticker, ...daftar];
+    setDaftar(baru);
+    try { localStorage.setItem(KEY, JSON.stringify(baru)); } catch (e) {}
+  };
+  const selisih = data ? data.harga - data.prev : 0;
+  const arah = selisih > 0 ? 'up' : selisih < 0 ? 'down' : '';
+  const s = data?.statistik;
+
+  return (
+    <>
+      <header className="sh-top">
+        <button className="icon-btn" aria-label="Kembali" onClick={() => (window.history.length > 1 ? router.back() : router.push('/radar'))}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20 12H5M11 5l-7 7 7 7" /></svg>
+        </button>
+        <b>{ticker}</b>
+      </header>
+      <div className="sh-head">
+        <LogoEmiten ticker={ticker} ukuran={46} />
+        <div className="grow"><h1>{ticker}</h1><small>{data?.nama || ' '}</small></div>
+        <span className="sh-idx">IDX</span>
+      </div>
+      <div className="sh-harga">Rp{rp(data?.harga)}</div>
+      {data && (
+        <div className="row">
+          <span className={`badge ${arah}`}>{formatPersen(data.persen)}</span>
+          <b className={arah}>{selisih > 0 ? '+' : selisih < 0 ? '−' : ''}Rp{rp(Math.abs(selisih))}</b>
+          <small>Tertunda ±15 menit</small>
+        </div>
+      )}
+      {!data && !memuat && <p className="note">Data tertunda. Belum bisa dimuat, coba lagi nanti.</p>}
+
+      <div className="sh-chart">
+        {data && <Grafik titik={data.chart[frame]} prev={data.prev} frame={frame} />}
+        {memuat && <span className="sh-muat"><div className="loader" role="status" aria-label="Memuat data" /></span>}
+      </div>
+      <Segmen pilihan={FRAME} aktif={frame} pilih={setFrame} />
+
+      <div className="sh-aksi">
+        <button className="grow" onClick={simpan}>{ada ? '✓ Di watchlist' : '+ Tambahkan ke watchlist'}</button>
+        <button className="icon-btn" aria-label="Notifikasi (belum aktif)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" /></svg>
+        </button>
+      </div>
+
+      {data && (
+        <>
+          <h2 className="sh-judul">STATISTIK UTAMA</h2>
+          <section className="card stat">
+            <ul className="list stat">
+              {[['Terbuka', rp(s.buka)], ['Tertinggi hari ini', rp(s.tinggi)], ['Terendah hari ini', rp(s.rendah)], ['Penutupan sebelumnya', rp(data.prev)], ['Volume (lot)', rp(s.lot)],
+                ['Nilai transaksi (perkiraan)', s.nilai == null ? '—' : `Rp${(s.nilai / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 })} M`]].map(([a, b]) => <li key={a}><small>{a}</small><b>{b}</b></li>)}
+            </ul>
+          </section>
+
+          <div style={{ marginTop: 24 }}><Segmen pilihan={['Berita', 'Historical Data']} aktif={tab} pilih={t => { setTab(t); setJumlah(t === 'Berita' ? 5 : 20); }} /></div>
+          {tab === 'Berita' ? (
+            <>
+              {!data.berita?.length && <div className="empty">Berita belum tersedia</div>}
+              {data.berita?.slice(0, jumlah).map(n => (
+                <a className="card sh-berita" key={n.url} href={n.url} target="_blank" rel="noopener noreferrer">
+                  <small>{n.sumber} · {sejak(n.waktu)}</small><b>{n.judul}</b>
+                </a>
+              ))}
+            </>
+          ) : (
+            <table className="sh-tabel">
+              <thead><tr>{['Tanggal', 'Open', 'High', 'Low', 'Close', 'Vol (lot)'].map(h => <th key={h}>{h}</th>)}</tr></thead>
+              <tbody>
+                {data.historis.slice(0, jumlah).map(([t, o, h, l, c, v, p]) => (
+                  <tr key={t}>
+                    <td>{tgl(Date.parse(t), { day: '2-digit', month: 'short', year: '2-digit' })}</td>
+                    <td>{rp(o)}</td><td>{rp(h)}</td><td>{rp(l)}</td>
+                    <td>{rp(c)}{p != null && <small className={p > 0 ? 'up' : p < 0 ? 'down' : ''}>{formatPersen(p)}</small>}</td>
+                    <td>{rp(v)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {jumlah < (tab === 'Berita' ? data.berita?.length || 0 : data.historis.length) && (
+            <button className="sh-lebih" onClick={() => setJumlah(jumlah + (tab === 'Berita' ? 5 : 20))}>Tampilkan lebih</button>
+          )}
+        </>
+      )}
+    </>
+  );
+}
