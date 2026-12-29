@@ -10,11 +10,65 @@ import {
 } from '../lib/data';
 
 const MENU = [
-  { href: '/', label: 'Dashboard', icon: '📊' },
-  { href: '/radar', label: 'Radar', icon: '📡' },
-  { href: '/chart', label: 'Chart', icon: '📈' },
-  { href: '/watchlist', label: 'Watchlist', icon: '⭐' }
+  { href: '/', label: 'Dashboard', icon: 'dashboard' },
+  { href: '/radar', label: 'Radar', icon: 'radar' },
+  { href: '/chart', label: 'Chart', icon: 'chart' },
+  { href: '/watchlist', label: 'Watchlist', icon: 'watchlist' }
 ];
+
+function MenuIcon({ name, className = '' }) {
+  const common = {
+    className,
+    viewBox: '0 0 24 24',
+    width: 22,
+    height: 22,
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 2,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': true,
+    focusable: 'false'
+  };
+
+  if (name === 'dashboard') {
+    return (
+      <svg {...common}>
+        <rect x="3.5" y="3.5" width="7" height="7" rx="1.2" />
+        <rect x="13.5" y="3.5" width="7" height="7" rx="1.2" />
+        <rect x="3.5" y="13.5" width="7" height="7" rx="1.2" />
+        <rect x="13.5" y="13.5" width="7" height="7" rx="1.2" />
+      </svg>
+    );
+  }
+
+  if (name === 'radar') {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="8.5" />
+        <circle cx="12" cy="12" r="4.5" />
+        <path d="M12 12 18.2 5.8" />
+        <path d="M12 3.5v2M20.5 12h-2M12 20.5v-2M3.5 12h2" />
+      </svg>
+    );
+  }
+
+  if (name === 'chart') {
+    return (
+      <svg {...common}>
+        <path d="M3 19.5h18" />
+        <path d="m4.5 15.5 5-5 3.5 3 6.5-8" />
+        <path d="M15.5 5.5h4v4" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg {...common}>
+      <path d="m12 3.2 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3.2Z" />
+    </svg>
+  );
+}
 
 export default function Nav() {
   const pathname = usePathname();
@@ -121,7 +175,7 @@ export default function Nav() {
               }`}
               onClick={() => setOpen(false)}
             >
-              <span className="nav-icon">{menu.icon}</span>
+              <span className="nav-icon"><MenuIcon name={menu.icon} /></span>
               <span className="nav-text">{menu.label}</span>
               {pathname === menu.href && (
                 <span className="nav-indicator" />
@@ -179,7 +233,7 @@ export default function Nav() {
               className={`mobile-tab-link ${active ? 'active' : ''}`}
               aria-current={active ? 'page' : undefined}
             >
-              <span className="mobile-tab-icon">{menu.icon}</span>
+              <span className="mobile-tab-icon"><MenuIcon name={menu.icon} /></span>
               <span className="mobile-tab-label">{menu.label}</span>
             </Link>
           );

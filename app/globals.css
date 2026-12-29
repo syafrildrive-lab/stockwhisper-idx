@@ -1779,3 +1779,165 @@ body *::after {
     color: #064e3b !important;
   }
 }
+
+
+/* =========================================================
+   FINAL MOBILE / CONTENT CLARITY OVERRIDES
+   Only Liquid Pill movement and Morph Label width may animate.
+   ========================================================= */
+
+/* Kill every page, card, heading and scroll-related entrance/route effect. */
+*,
+*::before,
+*::after {
+  animation: none !important;
+  transition: none !important;
+  text-shadow: none !important;
+}
+
+html,
+body,
+main,
+.main-content,
+.dashboard-page,
+.radar-page,
+.chart-page,
+.watchlist-page,
+section,
+header,
+.page-header,
+.page-title,
+.glass-card,
+.glass-card *,
+.tables-grid,
+.table-wrap {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none;
+  animation: none !important;
+  transition: none !important;
+  will-change: auto !important;
+}
+
+.glass-card,
+.glass-card:hover,
+.glass-card:active {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Inline SVG menu symbols inherit the active/inactive text color. */
+.nav-icon,
+.mobile-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: currentColor;
+}
+
+.nav-icon svg,
+.mobile-tab-icon svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 767px) {
+  .mobile-tab-icon {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    filter: none !important;
+    transform: none !important;
+  }
+
+  .mobile-tab-icon svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .mobile-tab-link:not(.active) {
+    color: #7b8b84 !important;
+  }
+
+  .mobile-tab-link.active,
+  .mobile-tab-link.active .mobile-tab-label,
+  .mobile-tab-link.active .mobile-tab-icon {
+    color: #064e3b !important;
+  }
+
+  [data-theme='dark'] .mobile-tab-link:not(.active) {
+    color: #9aaca4 !important;
+  }
+
+  [data-theme='dark'] .mobile-tab-link.active,
+  [data-theme='dark'] .mobile-tab-link.active .mobile-tab-label,
+  [data-theme='dark'] .mobile-tab-link.active .mobile-tab-icon {
+    color: #eafff4 !important;
+  }
+
+  /* Only the liquid indicator may slide; only the label may widen. */
+  .mobile-liquid-pill {
+    transition:
+      transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 340ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  .mobile-tab-label {
+    transition: max-width 320ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  /* Dashboard tables fit the viewport; retain Value, hide Setup only. */
+  .tables-grid {
+    min-width: 0 !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .tables-grid .table-wrap {
+    width: 100%;
+    min-width: 0;
+    overflow-x: hidden !important;
+  }
+
+  .tables-grid table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed;
+  }
+
+  .tables-grid th,
+  .tables-grid td {
+    padding: 8px 4px !important;
+    font-size: 10px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
+  }
+
+  .tables-grid th:nth-child(1),
+  .tables-grid td:nth-child(1) { width: 20%; }
+
+  .tables-grid th:nth-child(2),
+  .tables-grid td:nth-child(2) { width: 25%; }
+
+  .tables-grid th:nth-child(3),
+  .tables-grid td:nth-child(3) { width: 20%; }
+
+  .tables-grid th:nth-child(4),
+  .tables-grid td:nth-child(4) { width: 35%; }
+
+  /* Fourth column is SETUP in Top Volume Spike, but VALUE in Top Gainers. */
+  .tables-grid > .glass-card:nth-child(2) table th:nth-child(4),
+  .tables-grid > .glass-card:nth-child(2) table td:nth-child(4) {
+    display: none !important;
+  }
+}
