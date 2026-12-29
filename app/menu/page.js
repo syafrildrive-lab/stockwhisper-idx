@@ -11,7 +11,7 @@ export default function MenuPage() {
   return (
     <>
       <header className="titlebar"><h1>Menu</h1></header>
-      <section className="card row">
+      <section className="card row profile">
         <span className="avatar">SW</span>
         <span className="grow"><b>STOCKWHISPER</b><small>Screener saham IDX</small></span>
       </section>

@@ -62,7 +62,7 @@ export default function WatchlistPage() {
 
       <div className="cols"><span>SIMBOL</span><span>TERAKHIR · PERUB.%</span></div>
 
-      <ul className="list watch">
+      <ul className="list">
         {rows.map(t => {
           const s = STOCKS.find(x => x.ticker === t);
           return (
