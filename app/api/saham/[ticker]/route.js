@@ -101,7 +101,7 @@ export async function GET(req, { params }) {
     // fetch IDX lanjut di belakang dan hasilnya masuk cache buat bukaan berikutnya.
     Promise.race([
       historisIdx(ticker, setahunJanji),
-      new Promise(r => setTimeout(() => r({ status: 'menunggu', baris: null }), 1200))
+      new Promise(r => setTimeout(() => r({ status: 'menunggu', baris: null }), 8000))
     ])
   ]);
   const r = hasil[3]; // 3mo harian: sumber yang sama dengan Radar
