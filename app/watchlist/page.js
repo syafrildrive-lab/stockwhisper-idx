@@ -1,187 +1,88 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Icon from '../../components/Icon';
+import { STOCKS, formatHarga, formatPersen } from '../../lib/data';
 
-import {
-  STOCKS,
-  formatHarga,
-  formatPersen,
-  formatValue
-} from '../../lib/data';
+const KEY = 'stockwhisper_watchlist';
+const LISTS = { 'Perbankan': ['BBCA', 'BBRI', 'BMRI', 'BBNI'], 'Energi & tambang': ['ADRO', 'PTBA', 'ANTM', 'MDKA', 'INCO'] };
+const COLORS = ['#2962ff', '#f7931a', '#00897b', '#7e57c2', '#c2185b', '#455a64'];
 
 export default function WatchlistPage() {
-  const [tickers, setTickers] = useState([
-    'BBCA',
-    'BBRI',
-    'TLKM',
-    'ANTM'
-  ]);
-
+  const [mine, setMine] = useState(['BBCA', 'BBRI', 'TLKM', 'ANTM']);
+  const [tab, setTab] = useState('Daftar saya');
+  const [adding, setAdding] = useState(false);
   const [input, setInput] = useState('');
 
   useEffect(() => {
     try {
-      const s = localStorage.getItem(
-        'stockwhisper_watchlist'
-      );
-
-      if (s) {
-        setTickers(JSON.parse(s));
-      }
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (Array.isArray(s)) setMine(s);
     } catch (e) {}
   }, []);
 
-  const save = n => {
-    setTickers(n);
-
-    localStorage.setItem(
-      'stockwhisper_watchlist',
-      JSON.stringify(n)
-    );
+  const save = list => {
+    setMine(list);
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
   };
 
   const add = e => {
     e.preventDefault();
-
     const t = input.trim().toUpperCase();
-
-    if (t && !tickers.includes(t)) {
-      save([t, ...tickers]);
-    }
-
+    if (/^[A-Z]{4}$/.test(t) && !mine.includes(t)) save([t, ...mine]);
     setInput('');
   };
 
+  const own = tab === 'Daftar saya';
+  const rows = own ? mine : LISTS[tab];
+
   return (
-    <div className="watchlist-page">
-
-      {/* HEADER */}
-
-      <header className="page-header">
-        <div>
-          <h1 className="page-title">
-            Watchlist
-          </h1>
-
-          <div className="page-date">
-            Tersimpan otomatis di browser
-          </div>
-        </div>
+    <>
+      <header className="titlebar">
+        <h1>Watchlist</h1>
+        <button className="icon-btn ring" aria-label={adding ? 'Selesai' : 'Tambah saham'}
+          onClick={() => { setAdding(!adding); setTab('Daftar saya'); }}>
+          <Icon name={adding ? 'close' : 'plus'} />
+        </button>
       </header>
 
-      {/* ADD TICKER */}
-
-      <div
-        className="glass-card"
-        style={{ marginBottom: 20 }}
-      >
-        <form
-          onSubmit={add}
-          className="watchlist-form"
-        >
-          <div className="search-box watchlist-input">
-            <span>➕</span>
-
-            <input
-              placeholder="Kode ticker (GOTO, BREN)..."
-              value={input}
-              onChange={e => setInput(e.target.value)}
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="btn-primary"
-          >
-            Tambah Ticker
-          </button>
+      {adding && (
+        <form className="row" onSubmit={add}>
+          <input className="field" autoFocus maxLength={4} placeholder="Kode saham, mis. GOTO" value={input} onChange={e => setInput(e.target.value)} />
+          <button className="primary">Tambah</button>
         </form>
+      )}
+
+      <div className="scroller tabs">
+        {['Daftar saya', ...Object.keys(LISTS)].map(name => (
+          <button key={name} aria-pressed={tab === name} onClick={() => { setTab(name); setAdding(false); }}>{name}</button>
+        ))}
       </div>
+      <p className="note">Harga contoh, bukan harga pasar.</p>
 
-      {/* WATCHLIST TABLE */}
-
-      <div className="glass-card">
-
-        <div className="card-label">
-          Daftar Pantauan ({tickers.length} Emiten)
-        </div>
-
-        <div className="table-wrap">
-
-          <table className="watchlist-table">
-
-            <thead>
-              <tr>
-                <th>Ticker</th>
-                <th>Harga</th>
-                <th>%</th>
-                <th>Value</th>
-                <th>Skor</th>
-                <th>Aksi</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {tickers.map(t => {
-                const s = STOCKS.find(
-                  x => x.ticker === t
-                );
-
-                return (
-                  <tr key={t}>
-
-                    <td>
-                      <strong>{t}</strong>
-                    </td>
-
-                    <td>
-                      {s ? formatHarga(s.price) : '-'}
-                    </td>
-
-                    <td
-                      className={
-                        s && s.pct >= 0
-                          ? 'up'
-                          : 'down'
-                      }
-                    >
-                      {s ? formatPersen(s.pct) : '-'}
-                    </td>
-
-                    <td>
-                      {s ? formatValue(s.value) : '-'}
-                    </td>
-
-                    <td>
-                      {s ? s.score : '-'}
-                    </td>
-
-                    <td>
-                      <button
-                        className="btn-danger"
-                        onClick={() =>
-                          save(
-                            tickers.filter(
-                              x => x !== t
-                            )
-                          )
-                        }
-                      >
-                        Hapus
-                      </button>
-                    </td>
-
-                  </tr>
-                );
-              })}
-            </tbody>
-
-          </table>
-
-        </div>
-
-      </div>
-
-    </div>
+      <ul className="list">
+        {rows.map(t => {
+          const s = STOCKS.find(x => x.ticker === t);
+          return (
+            <li key={t}>
+              <span className="avatar" style={{ background: COLORS[(t.charCodeAt(1) + t.charCodeAt(3)) % COLORS.length] }}>{t.slice(0, 2)}</span>
+              <span className="grow"><b>{t}</b><small>{s ? s.name : 'Belum ada data'}</small></span>
+              {s && (
+                <span className="price">
+                  {formatHarga(s.price)}
+                  <span className={`badge ${s.pct >= 0 ? 'up' : 'down'}`}>{formatPersen(s.pct)}</span>
+                </span>
+              )}
+              {adding && own && (
+                <button className="icon-btn" aria-label={`Hapus ${t}`} onClick={() => save(mine.filter(x => x !== t))}>
+                  <Icon name="close" size={18} />
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {!rows.length && <div className="empty">Daftar kosong. Ketuk tombol tambah.</div>}
+    </>
   );
 }
