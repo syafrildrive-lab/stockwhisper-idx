@@ -22,7 +22,7 @@ small{display:block;color:var(--muted);font-size:12.5px}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
 .tiles button{display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px 4px;border-radius:22px;background:var(--surface);font-weight:550}
 .tiles button[aria-pressed=true]{background:var(--active)}
-.scroller{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px;-webkit-overflow-scrolling:touch}
+.scroller{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px}
 .scroller::-webkit-scrollbar{display:none}
 .scroller>*{flex:none;white-space:nowrap}
 .chips{margin-bottom:8px}
@@ -65,7 +65,8 @@ small{display:block;color:var(--muted);font-size:12.5px}
 .toolbar{position:fixed;z-index:10;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);padding:5px;border-radius:99px;border:1px solid var(--line);background:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.14)}
 .toolbar a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:56px;font-size:11px;font-weight:600;color:var(--muted)}
 .toolbar a[aria-current]{color:var(--text)}
-.pill{position:absolute;top:5px;bottom:5px;width:calc((100% - 10px)/5);border-radius:99px;background:var(--active)}
+.pill{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/5);border-radius:99px;background:var(--active);transition:transform .22s ease}
+@media(prefers-reduced-motion:reduce){.pill{transition:none}}
 /* Border gradasi untuk semua kartu */
 :root{--edge-a:#7dd3e8;--edge-b:#8aa9e8;--glow:rgba(56,140,220,.10);--shine:#38a9d8}
 :root[data-theme=dark]{--edge-a:#19e3f5;--edge-b:#1668b8;--glow:rgba(25,190,245,.12);--shine:#4fd3ee}
@@ -78,5 +79,6 @@ small{display:block;color:var(--muted);font-size:12.5px}
 .profile::after{content:"";position:absolute;left:66px;right:1px;bottom:7px;height:1px;background:linear-gradient(90deg,transparent,var(--shine),transparent);box-shadow:0 0 5px var(--glow)}
 /* Pindah halaman dan ganti tema harus instan, tanpa frame tumpang tindih */
 @view-transition{navigation:none}
-::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
-*,*::before,*::after{transition:none!important;animation:none!important;text-shadow:none!important;scroll-behavior:auto!important}
+::view-transition-old(*){animation:none!important;opacity:0!important}
+::view-transition-group(*),::view-transition-new(*){animation:none!important;opacity:1!important}
+*:not(.pill),*::before,*::after{transition:none!important;animation:none!important;text-shadow:none!important;scroll-behavior:auto!important}
