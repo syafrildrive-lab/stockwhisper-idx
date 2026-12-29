@@ -1,0 +1,14 @@
+name: tes-idx
+on: workflow_dispatch
+jobs:
+  tes:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for i in 1 2 3; do
+            kode=$(curl -s -o /tmp/hasil.txt -w "%{http_code}" -A "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36" -e "https://www.idx.co.id/" "https://www.idx.co.id/primary/ListedCompany/GetTradingInfoSS?code=ASPI&length=5")
+            echo "percobaan $i: HTTP $kode"
+            head -c 300 /tmp/hasil.txt; echo
+            [ "$kode" = "200" ] && break
+            sleep 10
+          done
