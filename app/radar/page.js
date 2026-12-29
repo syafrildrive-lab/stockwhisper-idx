@@ -9,22 +9,30 @@ const SCREENS = ['Lonjakan volume', 'Breakout', 'Akumulasi', 'ARA watch', 'Saham
 const jamWIB = iso => new Date(Date.parse(iso) + 7 * 3600000).toISOString().slice(11, 16);
 const desimal = n => n.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
+// Data terakhir disimpan selama app terbuka, supaya daftar langsung tampil saat kembali ke tab ini.
+let simpanan = null;
+
 export default function RadarPage() {
-  const [data, setData] = useState(null); // null = masih memuat
+  const [data, setData] = useState(simpanan); // null = belum ada data
+  const [memuat, setMemuat] = useState(true);
   const [screen, setScreen] = useState('Lonjakan volume');
 
   useEffect(() => {
     fetch('/api/radar')
       .then(r => (r.ok ? r.json() : Promise.reject()))
-      .then(setData)
-      .catch(() => setData({ volumeSpike: [] }));
+      .then(d => { simpanan = d; setData(d); })
+      .catch(() => setData(simpanan || { volumeSpike: [] }))
+      .finally(() => setMemuat(false));
   }, []);
 
   const rows = data?.volumeSpike || [];
 
   return (
     <>
-      <header className="titlebar"><h1>Radar</h1></header>
+      <header className="titlebar">
+        <h1>Radar</h1>
+        <span className="loader-box">{memuat && <div className="loader" role="status" aria-label="Memuat data"></div>}</span>
+      </header>
       <div className="scroller chips">
         {SCREENS.map(name => (
           <button key={name} aria-pressed={screen === name} onClick={() => setScreen(name)}>{name}</button>
@@ -32,7 +40,7 @@ export default function RadarPage() {
       </div>
       {screen === 'Lonjakan volume' ? (
         <>
-          {!rows.length && <p className="note">{data ? 'Contoh susunan. Belum ada sinyal.' : 'Memindai pasar…'}</p>}
+          {data && !rows.length && <p className="note">Contoh susunan. Belum ada sinyal.</p>}
           <ul className="list">
             {rows.map(s => (
               <li key={s.ticker}>
