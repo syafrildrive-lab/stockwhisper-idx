@@ -112,15 +112,8 @@ a {
   text-decoration: none;
 }
 
-/* BACKGROUND MESH */
-
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -2;
-  pointer-events: none;
-
+/* STATIC BACKGROUND MESH — no fixed full-screen repaint layer */
+body {
   background:
     radial-gradient(
       ellipse at 10% 5%,
@@ -137,14 +130,10 @@ body::before {
       rgba(110, 231, 183, 0.15),
       transparent 38%
     ),
-    linear-gradient(
-      135deg,
-      var(--bg-main),
-      var(--bg-secondary)
-    );
+    linear-gradient(135deg, var(--bg-main), var(--bg-secondary));
 }
 
-[data-theme='dark'] body::before {
+[data-theme='dark'] body {
   background:
     radial-gradient(
       ellipse at 10% 5%,
@@ -161,11 +150,7 @@ body::before {
       rgba(4, 120, 87, 0.15),
       transparent 38%
     ),
-    linear-gradient(
-      135deg,
-      #03120d,
-      #061b13
-    );
+    linear-gradient(135deg, #03120d, #061b13);
 }
 
 /* APP */
@@ -173,6 +158,9 @@ body::before {
 .app-shell {
   display: flex;
   min-height: 100vh;
+  width: 100%;
+  background: var(--bg-main);
+  isolation: isolate;
 }
 
 /* FLOATING SIDEBAR */
@@ -414,10 +402,15 @@ body::before {
 .main-content {
   flex: 1;
   min-width: 0;
+  min-height: 100vh;
 
   margin-left: calc(var(--sidebar-w) + 36px);
-
   padding: 30px 32px 40px;
+
+  /* Opaque page surface prevents stale pixels from showing through. */
+  position: relative;
+  z-index: 1;
+  background: var(--bg-main);
 }
 
 /* PAGE HEADER */
@@ -1433,10 +1426,21 @@ body *::after {
 }
 
 @media (max-width: 767px) {
-  /* Replace the mobile icon rail with a floating glass tab bar. */
+  /* Replace the mobile icon rail with a floating glass tab bar.
+     No full-screen fixed backdrop is used on mobile. */
   .sidebar,
   .mobile-backdrop {
     display: none !important;
+  }
+
+  .app-shell {
+    min-height: 100vh;
+    background: var(--bg-main);
+  }
+
+  .main-content {
+    min-height: 100vh;
+    background: var(--bg-main);
   }
 
   .main-content {
