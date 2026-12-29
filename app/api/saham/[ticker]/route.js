@@ -50,6 +50,9 @@ async function dariFile(ticker, yahoo) {
   const j = JSON.parse(teks);
   const isi = Array.isArray(j) ? j : (j.replies || j.baris || []);
   const baris = isi
+    // Baris array: [tanggal, open, high, low, close, selisih, volume, value, freq, fb, fs].
+    // Kolom ke-6 itu selisih harga, jadi prev = close - selisih.
+    .map(x => Array.isArray(x) ? { tanggal: x[0], open: x[1], high: x[2] || x[4], low: x[3] || x[4], close: x[4], prev: x[4] - x[5] || null, volume: x[6], value: x[7], freq: x[8], fb: x[9], fs: x[10] } : x)
     .filter(x => x && (x.tanggal || (/^\d{4}-\d{2}-\d{2}/.test(x.Date || '') && x.Close > 0)))
     .map(x => x.tanggal ? { ...x, open: x.open || null } : ({
       tanggal: x.Date.slice(0, 10), open: x.OpenPrice || null,
