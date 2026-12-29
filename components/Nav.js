@@ -18,7 +18,7 @@ export default function Nav() {
 
   return (
     <nav className="toolbar" aria-label="Navigasi utama">
-      {i >= 0 && <span className="pill" style={{ transform: `translateX(${i * 100}%)` }} />}
+      {i >= 0 && <span className="pill" style={{ left: `calc(5px + ${i} * ((100% - 10px) / 5))` }} />}
       {MENU.map(([href, label, icon]) => (
         <Link key={href} href={href} aria-current={href === path ? 'page' : undefined}>
           <Icon name={icon} />

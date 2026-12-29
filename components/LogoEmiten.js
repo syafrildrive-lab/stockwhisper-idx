@@ -30,8 +30,9 @@ export default function LogoEmiten({ ticker, ukuran = 40 }) {
   const [gagal, setGagal] = useState(null); // ticker yang logonya gagal dimuat
   const size = { width: ukuran, height: ukuran };
 
+  if (INDEKS[ticker]) return <BadgeIndeks kode={ticker} ukuran={ukuran} />;
+
   if (gagal === ticker) {
-    if (INDEKS[ticker]) return <BadgeIndeks kode={ticker} ukuran={ukuran} />;
     return (
       <span className="avatar" style={{ ...size, background: COLORS[(ticker.charCodeAt(1) + ticker.charCodeAt(3)) % COLORS.length] }}>
         {ticker.slice(0, 2)}
