@@ -20,6 +20,7 @@ const berjalanIdx = new Map(); // ticker -> Promise, biar tidak nembak dobel
 // Jalur dijalankan paralel, yang pertama lolos yang dipakai.
 // Proxy hanya menerima URL publik IDX, tanpa header tambahan.
 const JALUR = [
+  ['relay', u => `https://idx-relay-ffda.syafrildrive.workers.dev/?code=${new URL(u).searchParams.get('code')}`, {}],
   ['ok', u => u, IDX_HEADERS],
   ['ok-proxy:codetabs', u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`],
   ['ok-proxy:allorigins', u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`],
