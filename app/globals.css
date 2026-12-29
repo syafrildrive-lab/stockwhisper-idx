@@ -128,8 +128,9 @@ small{display:block;color:var(--muted);font-size:12.5px}
 .list.stat li:last-child::after{display:none}
 .sh-berita{display:block;margin-top:10px}
 .sh-lebih{display:block;margin:12px auto;padding:0 20px}
-.sh-tabel{width:100%;margin-top:10px;border-collapse:collapse;font-size:11px;text-align:right}
-.sh-tabel th,.sh-tabel td{padding:8px 0 8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
-.sh-tabel th{text-align:right}
-.sh-tabel th:first-child,.sh-tabel td:first-child{text-align:left;padding-left:0}
-.sh-tabel small{font-size:10px}
+.sh-geser{overflow-x:auto;scrollbar-width:none;margin-top:6px}
+.sh-tabel{width:200%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:12px;text-align:right;white-space:nowrap}
+.sh-tabel th,.sh-tabel td{padding:11px 0 11px 4px;border-bottom:1px solid var(--line)}
+.sh-tabel th{text-align:right;font-size:11px;color:var(--muted)}
+.sh-tabel th:first-child,.sh-tabel td:first-child{position:sticky;left:0;z-index:1;padding-left:0;text-align:left;font-weight:650;background:var(--bg)}
+.sh-tabel .sama{color:var(--muted)}

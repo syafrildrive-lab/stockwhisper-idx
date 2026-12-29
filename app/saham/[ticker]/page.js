@@ -17,6 +17,61 @@ const sejak = t => {
   return m < 60 ? `${m} mnt` : m < 1440 ? `${Math.floor(m / 60)} jam` : `${Math.floor(m / 1440)} hr`;
 };
 
+const PERIODE = ['Daily', 'Weekly', 'Monthly'];
+const arahDari = d => (d > 0 ? 'up' : d < 0 ? 'down' : 'sama');
+const ringkas = n => {
+  const [bagi, unit] = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']].find(([b]) => n >= b) || [1, ''];
+  return (n / bagi).toFixed(unit ? 2 : 0) + unit;
+};
+
+// Menggabungkan candle harian [tanggal, open, high, low, close, lot] (terbaru dulu) per periode.
+function susun(historis, periode) {
+  const grup = [];
+  let kunciLalu;
+  for (const [tanggal, open, high, low, close, lot] of [...historis].reverse()) {
+    const d = new Date(`${tanggal}T00:00:00Z`);
+    if (periode === 'Weekly') d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); // Senin
+    const kunci = periode === 'Monthly' ? tanggal.slice(0, 7) : d.toISOString().slice(0, 10);
+    const avg = Math.round(((high ?? close) + (low ?? close) + close) / 3);
+    const value = lot * 100 * avg;
+    const g = grup.at(-1);
+    if (kunci !== kunciLalu) grup.push({ tanggal, open, high: high ?? close, low: low ?? close, close, lot, value });
+    else Object.assign(g, { high: Math.max(g.high, high ?? close), low: Math.min(g.low, low ?? close), close, lot: g.lot + lot, value: g.value + value });
+    kunciLalu = kunci;
+  }
+  const baris = grup.map((g, i) => ({ ...g, avg: Math.round((g.high + g.low + g.close) / 3), lalu: grup[i - 1]?.close }));
+  // Minggu/bulan tertua terpotong batas 1 tahun, jadi tidak ditampilkan.
+  return (periode === 'Daily' ? baris : baris.slice(1)).reverse();
+}
+
+function Tabel({ baris }) {
+  return (
+    <div className="sh-geser">
+      <table className="sh-tabel">
+        <colgroup>{[10, 8.5, 19, 12.5, 10, 10, 10, 10, 10].map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
+        <thead><tr>{['Date', 'Close', 'Change', 'Value*', 'Open', 'High', 'Low', 'Avg', 'Volume (lot)'].map(h => <th key={h}>{h}</th>)}</tr></thead>
+        <tbody>
+          {baris.map(b => {
+            const d = b.lalu == null ? null : b.close - b.lalu;
+            const warna = n => (n == null || b.lalu == null ? 'sama' : arahDari(n - b.lalu));
+            const sel = n => <td className={warna(n)}>{rp(n)}</td>;
+            return (
+              <tr key={b.tanggal}>
+                <td>{tgl(Date.parse(b.tanggal), { day: 'numeric', month: 'short', year: '2-digit' })}</td>
+                {sel(b.close)}
+                <td className={arahDari(d)}>{d == null ? '—' : `${d > 0 ? '+' : ''}${formatHarga(d)} (${formatPersen((d / b.lalu) * 100)})`}</td>
+                <td>{ringkas(b.value)}</td>
+                {sel(b.open)}{sel(b.high)}{sel(b.low)}{sel(b.avg)}
+                <td>{formatHarga(b.lot)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 // Pill geser: kelas .pill yang sama dengan menu bawah.
 function Segmen({ pilihan, aktif, pilih }) {
   return (
@@ -74,6 +129,7 @@ export default function SahamPage() {
   const [frame, setFrame] = useState('1D');
   const [tab, setTab] = useState('Berita');
   const [jumlah, setJumlah] = useState(5);
+  const [periode, setPeriode] = useState('Daily');
   const [daftar, setDaftar] = useState(AWAL);
 
   useEffect(() => {
@@ -98,6 +154,7 @@ export default function SahamPage() {
   const selisih = data ? data.harga - data.prev : 0;
   const arah = selisih > 0 ? 'up' : selisih < 0 ? 'down' : '';
   const s = data?.statistik;
+  const baris = data && tab !== 'Berita' ? susun(data.historis, periode) : [];
 
   return (
     <>
@@ -156,21 +213,13 @@ export default function SahamPage() {
               ))}
             </>
           ) : (
-            <table className="sh-tabel">
-              <thead><tr>{['Tanggal', 'Open', 'High', 'Low', 'Close', 'Vol (lot)'].map(h => <th key={h}>{h}</th>)}</tr></thead>
-              <tbody>
-                {data.historis.slice(0, jumlah).map(([t, o, h, l, c, v, p]) => (
-                  <tr key={t}>
-                    <td>{tgl(Date.parse(t), { day: '2-digit', month: 'short', year: '2-digit' })}</td>
-                    <td>{rp(o)}</td><td>{rp(h)}</td><td>{rp(l)}</td>
-                    <td>{rp(c)}{p != null && <small className={p > 0 ? 'up' : p < 0 ? 'down' : ''}>{formatPersen(p)}</small>}</td>
-                    <td>{rp(v)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <>
+              <div style={{ marginTop: 10 }}><Segmen pilihan={PERIODE} aktif={periode} pilih={p => { setPeriode(p); setJumlah(20); }} /></div>
+              <Tabel baris={baris.slice(0, jumlah)} />
+              <p className="note">*Value perkiraan: volume × Avg, dengan Avg = (High + Low + Close) / 3.</p>
+            </>
           )}
-          {jumlah < (tab === 'Berita' ? data.berita?.length || 0 : data.historis.length) && (
+          {jumlah < (tab === 'Berita' ? data.berita?.length || 0 : baris.length) && (
             <button className="sh-lebih" onClick={() => setJumlah(jumlah + (tab === 'Berita' ? 5 : 20))}>Tampilkan lebih</button>
           )}
         </>
