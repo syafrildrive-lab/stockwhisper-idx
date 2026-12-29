@@ -95,10 +95,6 @@ body {
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-
-  transition:
-    background-color 0.25s ease,
-    color 0.25s ease;
 }
 
 button,
@@ -199,19 +195,14 @@ body::before {
   color: #f0fff7;
 
   background: var(--sidebar-bg);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  backdrop-filter: blur(26px) saturate(160%);
   border: 1px solid var(--sidebar-border);
   border-radius: 25px;
-
-  backdrop-filter: blur(26px);
-  -webkit-backdrop-filter: blur(26px);
 
   box-shadow:
     0 25px 65px rgba(3, 30, 20, 0.22),
     inset 0 1px 0 rgba(255,255,255,0.09);
-
-  transition:
-    width 0.25s ease,
-    padding 0.25s ease;
 }
 
 .brand-box {
@@ -285,11 +276,6 @@ body::before {
 
   font-size: 13px;
   font-weight: 700;
-
-  transition:
-    background 0.2s ease,
-    color 0.2s ease,
-    border-color 0.2s ease;
 }
 
 .nav-link:hover {
@@ -357,8 +343,6 @@ body::before {
   font-weight: 700;
 
   cursor: pointer;
-
-  transition: background 0.2s ease;
 }
 
 .theme-btn:hover {
@@ -479,9 +463,6 @@ body::before {
   border: 1px solid var(--card-border);
   border-radius: 15px;
 
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-
   box-shadow: var(--shadow-soft);
 }
 
@@ -514,16 +495,10 @@ body::before {
   border: 1px solid var(--card-border);
   border-radius: var(--radius-card);
 
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-
   box-shadow:
     var(--shadow-soft),
     inset 0 1px 0 rgba(255,255,255,0.24);
 
-  /* Tidak memakai fade/opacity animation */
-  animation: none;
-  transition: border-color 0.2s ease;
 }
 
 .glass-card:hover {
@@ -699,8 +674,6 @@ tbody tr:hover {
   font-weight: 800;
 
   cursor: pointer;
-
-  transition: 0.2s ease;
 }
 
 .tab-btn:hover {
@@ -735,7 +708,6 @@ tbody tr:hover {
   white-space: nowrap;
 
   box-shadow: 0 5px 15px rgba(16,185,129,0.18);
-  transition: filter 0.2s ease;
 }
 
 .btn-primary:hover {
@@ -1035,8 +1007,6 @@ tbody tr:hover {
 
     background: rgba(0,15,9,0.48);
 
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
   }
 
   .main-content {
@@ -1219,7 +1189,6 @@ tbody tr:hover {
 .nav-link,
 .signal-item,
 .stat-val {
-  animation: none !important;
   text-shadow: none;
 }
 
@@ -1228,8 +1197,6 @@ tbody tr:hover {
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-    animation: none !important;
   }
 }
 
@@ -1264,8 +1231,7 @@ tbody tr:hover {
   color: var(--sidebar-text);
   background: var(--sidebar-bg);
   border: 1px solid var(--sidebar-border);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
+
   box-shadow:
     0 18px 48px rgba(13, 42, 30, 0.13),
     inset 0 1px 0 rgba(255, 255, 255, 0.42);
@@ -1366,23 +1332,9 @@ tbody tr:hover {
   .sidebar {
     background: var(--sidebar-bg);
     border-color: var(--sidebar-border);
-    backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
-    transition:
-      width 0.25s ease 0.14s,
-      padding 0.25s ease,
-      top 0.25s ease,
-      bottom 0.25s ease,
-      box-shadow 0.2s ease;
   }
 
   .sidebar.open {
-    transition:
-      width 0.25s ease 0s,
-      padding 0.25s ease,
-      top 0.25s ease,
-      bottom 0.25s ease,
-      box-shadow 0.2s ease;
   }
 
   /* Keep text mounted: opacity/visibility sequencing avoids display:none
@@ -1399,11 +1351,6 @@ tbody tr:hover {
     visibility: hidden;
     transform: translateX(-5px);
     pointer-events: none;
-    transition:
-      opacity 0.12s ease,
-      transform 0.12s ease,
-      max-width 0.12s ease,
-      visibility 0s linear 0.12s;
   }
 
   .sidebar:not(.open) .ihsg-mini {
@@ -1418,12 +1365,6 @@ tbody tr:hover {
     transform: translateY(5px);
     pointer-events: none;
     border-width: 0;
-    transition:
-      opacity 0.12s ease,
-      transform 0.12s ease,
-      max-height 0.12s ease,
-      padding 0.12s ease,
-      visibility 0s linear 0.12s;
   }
 
   .sidebar.open .brand-text,
@@ -1436,11 +1377,6 @@ tbody tr:hover {
     visibility: visible;
     transform: translateX(0);
     pointer-events: auto;
-    transition:
-      opacity 0.16s ease 0.28s,
-      transform 0.16s ease 0.28s,
-      max-width 0.16s ease 0.25s,
-      visibility 0s linear 0.28s;
   }
 
   .sidebar.open .ihsg-mini {
@@ -1450,12 +1386,6 @@ tbody tr:hover {
     visibility: visible;
     transform: translateY(0);
     pointer-events: auto;
-    transition:
-      opacity 0.16s ease 0.28s,
-      transform 0.16s ease 0.28s,
-      max-height 0.18s ease 0.25s,
-      padding 0.18s ease 0.25s,
-      visibility 0s linear 0.28s;
   }
 }
 
@@ -1492,26 +1422,6 @@ body *::after {
 .sidebar a {
   -webkit-user-drag: none !important;
 }
-
-/* A single entrance animation on card render; hover never restarts it. */
-@keyframes swCardFadeUpOnce {
-  from {
-    opacity: 0;
-    transform: translateY(9px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.glass-card {
-  animation: swCardFadeUpOnce 420ms ease-out both !important;
-  animation-iteration-count: 1 !important;
-  will-change: auto;
-}
-
-
 
 /* =========================================================
    MOBILE GLASS TAB BAR — LIQUID PILL + MORPH LABEL
@@ -1557,6 +1467,7 @@ body *::after {
     background: rgba(255, 255, 255, 0.68);
     -webkit-backdrop-filter: blur(16px) saturate(180%);
     backdrop-filter: blur(16px) saturate(180%);
+
     box-shadow:
       0 12px 34px rgba(22, 55, 40, 0.16),
       inset 0 1px 0 rgba(255, 255, 255, 0.72);
@@ -1570,6 +1481,8 @@ body *::after {
   [data-theme='dark'] .mobile-glass-tabs {
     border-color: rgba(255, 255, 255, 0.16);
     background: rgba(5, 24, 17, 0.78);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: blur(16px) saturate(180%);
     box-shadow:
       0 14px 38px rgba(0, 0, 0, 0.38),
       inset 0 1px 0 rgba(255, 255, 255, 0.09);
@@ -1595,10 +1508,6 @@ body *::after {
       0 0 22px rgba(52, 211, 153, 0.18),
       inset 0 1px 0 rgba(255, 255, 255, 0.62);
     pointer-events: none;
-    transition:
-      transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
-      width 340ms cubic-bezier(0.22, 1, 0.36, 1);
-    will-change: transform, width;
   }
 
   [data-theme='dark'] .mobile-liquid-pill {
@@ -1659,7 +1568,6 @@ body *::after {
     font-size: 18px;
     line-height: 1;
     filter: grayscale(1) saturate(0);
-    transition: filter 180ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .mobile-tab-label {
@@ -1674,10 +1582,6 @@ body *::after {
     letter-spacing: -0.1px;
     white-space: nowrap;
     text-shadow: none !important;
-    transition:
-      max-width 300ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 150ms ease,
-      transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .mobile-tab-link.active {
@@ -1748,9 +1652,7 @@ body *::after {
 
 /* Route changes must be immediate and single-layer: no remount fade/slide. */
 .glass-card {
-  animation: none !important;
   transform: none !important;
-  will-change: auto !important;
 }
 
 /* Keep all mobile tab icons monochrome; active icon sits above the pill. */
@@ -1790,8 +1692,6 @@ body *::after {
 *,
 *::before,
 *::after {
-  animation: none !important;
-  transition: none !important;
   text-shadow: none !important;
 }
 
@@ -1814,9 +1714,6 @@ header,
   opacity: 1 !important;
   transform: none !important;
   filter: none;
-  animation: none !important;
-  transition: none !important;
-  will-change: auto !important;
 }
 
 .glass-card,
@@ -1824,8 +1721,6 @@ header,
 .glass-card:active {
   opacity: 1 !important;
   transform: none !important;
-  animation: none !important;
-  transition: none !important;
 }
 
 /* Inline SVG menu symbols inherit the active/inactive text color. */
@@ -1885,13 +1780,9 @@ header,
 
   /* Only the liquid indicator may slide; only the label may widen. */
   .mobile-liquid-pill {
-    transition:
-      transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
-      width 340ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 
   .mobile-tab-label {
-    transition: max-width 320ms cubic-bezier(0.22, 1, 0.36, 1) !important;
     opacity: 1 !important;
     transform: none !important;
   }
@@ -1939,5 +1830,17 @@ header,
   .tables-grid > .glass-card:nth-child(2) table th:nth-child(4),
   .tables-grid > .glass-card:nth-child(2) table td:nth-child(4) {
     display: none !important;
+  }
+}
+
+
+/* The only remaining transitions are the requested mobile tab interactions. */
+@media (max-width: 767px) {
+  .mobile-liquid-pill {
+    transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+                width 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .mobile-tab-label {
+    transition: max-width 320ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
