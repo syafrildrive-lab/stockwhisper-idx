@@ -14,9 +14,11 @@ const IDX_HEADERS = {
   'sec-ch-ua-mobile': '?0',
   'sec-ch-ua-platform': '"Windows"'
 };
-const simpananIdx = new Map(); // ticker -> { sampai, baris }
+const simpananIdx = new Map(); // ticker -> { sampai, status, baris }
+const berjalanIdx = new Map(); // ticker -> Promise, biar tidak nembak dobel
 
-// Jalur dicoba berurutan. Proxy hanya menerima URL publik IDX, tanpa header tambahan.
+// Jalur dijalankan paralel, yang pertama lolos yang dipakai.
+// Proxy hanya menerima URL publik IDX, tanpa header tambahan.
 const JALUR = [
   ['ok', u => u, IDX_HEADERS],
   ['ok-proxy:codetabs', u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`],
@@ -25,31 +27,40 @@ const JALUR = [
 ];
 const tick = h => (h < 200 ? 1 : h < 500 ? 2 : h < 2000 ? 5 : h < 5000 ? 10 : 25);
 
-async function historisIdx(ticker, yahoo) {
+async function cobaJalur(ticker, urlIdx, yahoo, [status, bungkus, headers]) {
+  const res = await fetch(bungkus(urlIdx), { headers, cache: 'no-store', signal: AbortSignal.timeout(5000) });
+  if (res.status !== 200) throw new Error(`${status} HTTP ${res.status}`);
+  const baris = ((await res.json()).replies || [])
+    .filter(x => /^\d{4}-\d{2}-\d{2}/.test(x.Date) && x.Close > 0)
+    .map(x => ({ tanggal: x.Date.slice(0, 10), open: x.OpenPrice || null, high: x.High || x.Close, low: x.Low || x.Close, close: x.Close, prev: x.Previous || null, volume: x.Volume, value: x.Value, freq: x.Frequency, fb: x.ForeignBuy, fs: x.ForeignSell }))
+    .sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+  if (!baris.length) throw new Error(`${status} balasan kosong`);
+  // Cocokkan baris terbaru dengan close Yahoo pada tanggal yang sama (toleransi 1 tick).
+  const acuan = bacaCandle(await yahoo).findLast(c => c.tanggal === baris[0].tanggal)?.close;
+  if (acuan != null && Math.abs(baris[0].close - Math.round(acuan)) > tick(acuan)) throw new Error(`${status} close ${baris[0].tanggal} tidak cocok dengan Yahoo`);
+  return { status, baris };
+}
+
+function historisIdx(ticker, yahoo) {
   const lama = simpananIdx.get(ticker);
-  if (lama && Date.now() < lama.sampai) return { status: lama.status, baris: lama.baris };
+  if (lama && Date.now() < lama.sampai) return Promise.resolve({ status: lama.status, baris: lama.baris });
+  if (berjalanIdx.has(ticker)) return berjalanIdx.get(ticker);
   const urlIdx = `https://www.idx.co.id/primary/ListedCompany/GetTradingInfoSS?code=${ticker}&length=365`;
-  let alasan;
-  for (const [status, bungkus, headers] of JALUR) {
-    try {
-      const res = await fetch(bungkus(urlIdx), { headers, cache: 'no-store', signal: AbortSignal.timeout(8000) });
-      if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
-      const baris = ((await res.json()).replies || [])
-        .filter(x => /^\d{4}-\d{2}-\d{2}/.test(x.Date) && x.Close > 0)
-        .map(x => ({ tanggal: x.Date.slice(0, 10), open: x.OpenPrice || null, high: x.High || x.Close, low: x.Low || x.Close, close: x.Close, prev: x.Previous || null, volume: x.Volume, value: x.Value, freq: x.Frequency, fb: x.ForeignBuy, fs: x.ForeignSell }))
-        .sort((a, b) => b.tanggal.localeCompare(a.tanggal));
-      if (!baris.length) throw new Error('balasan kosong');
-      // Cocokkan baris terbaru dengan close Yahoo pada tanggal yang sama (toleransi 1 tick).
-      const acuan = bacaCandle(await yahoo).findLast(c => c.tanggal === baris[0].tanggal)?.close;
-      if (acuan != null && Math.abs(baris[0].close - Math.round(acuan)) > tick(acuan)) throw new Error(`close ${baris[0].tanggal} tidak cocok dengan Yahoo`);
-      simpananIdx.set(ticker, { sampai: Date.now() + 30 * 60 * 1000, status, baris });
-      return { status, baris };
-    } catch (e) {
-      alasan = e.message;
-      console.warn(`IDX ${ticker} [${status}] gagal: ${alasan}`);
-    }
-  }
-  return { status: alasan, baris: null };
+  const janji = Promise.any(JALUR.map(j => cobaJalur(ticker, urlIdx, yahoo, j)))
+    .then(hasil => {
+      simpananIdx.set(ticker, { sampai: Date.now() + 30 * 60 * 1000, ...hasil });
+      return hasil;
+    })
+    .catch(e => {
+      const alasan = (e.errors || [e]).map(x => x.message).join(' | ');
+      console.warn(`IDX ${ticker} semua jalur gagal: ${alasan}`);
+      // Kegagalan ikut di-cache 10 menit, biar buka ulang tidak nembak lagi.
+      simpananIdx.set(ticker, { sampai: Date.now() + 10 * 60 * 1000, status: alasan, baris: null });
+      return { status: alasan, baris: null };
+    })
+    .finally(() => berjalanIdx.delete(ticker));
+  berjalanIdx.set(ticker, janji);
+  return janji;
 }
 
 async function berita(ticker) {
@@ -66,16 +77,31 @@ async function berita(ticker) {
   return null;
 }
 
-export async function GET(_, { params }) {
+export async function GET(req, { params }) {
   const ticker = String(params.ticker).toUpperCase();
   if (!/^[A-Z]{4}$/.test(ticker)) return Response.json({ ok: false }, { status: 404 });
   const ambil = (range, interval) => yahooChart(`${ticker}.JK`, `range=${range}&interval=${interval}`);
   const setahunJanji = ambil('1y', '1d');
+
+  // Mode khusus historical: page bisa minta ini di belakang sesudah tampil.
+  if (new URL(req.url).searchParams.get('historis') === 'idx') {
+    const idx = await historisIdx(ticker, setahunJanji);
+    return Response.json(
+      { ok: true, sumberHistoris: idx.baris ? 'IDX' : 'Yahoo', statusIdx: idx.status, historis: idx.baris },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
   const [hasil, setahun, news, idx] = await Promise.all([
     Promise.all(Object.values(FRAME).map(f => ambil(...f))),
     setahunJanji,
     berita(ticker),
-    historisIdx(ticker, setahunJanji)
+    // IDX dikasih 1,2 detik saja. Lewat itu halaman tampil pakai Yahoo,
+    // fetch IDX lanjut di belakang dan hasilnya masuk cache buat bukaan berikutnya.
+    Promise.race([
+      historisIdx(ticker, setahunJanji),
+      new Promise(r => setTimeout(() => r({ status: 'menunggu', baris: null }), 1200))
+    ])
   ]);
   const r = hasil[3]; // 3mo harian: sumber yang sama dengan Radar
   const harian = bacaCandle(r).filter(c => c.volume > 0);
