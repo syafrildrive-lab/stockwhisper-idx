@@ -1510,3 +1510,212 @@ body *::after {
   will-change: auto;
 }
 
+
+
+/* =========================================================
+   MOBILE GLASS TAB BAR — LIQUID PILL + MORPH LABEL
+   Desktop/tablet sidebar styles remain untouched (<= 767px only).
+   ========================================================= */
+
+.mobile-glass-tabs {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  /* Replace the mobile icon rail with a floating glass tab bar. */
+  .sidebar,
+  .mobile-backdrop {
+    display: none !important;
+  }
+
+  .main-content {
+    margin-left: 0 !important;
+    padding-left: 15px !important;
+    padding-right: 15px !important;
+    padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .mobile-glass-tabs {
+    --tab-gap: 4px;
+    position: fixed;
+    z-index: 200;
+    left: 14px;
+    right: 14px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+
+    display: grid;
+    grid-template-columns: var(--tab-columns, 1fr 1fr 1fr 1fr);
+    align-items: stretch;
+    gap: var(--tab-gap);
+
+    min-height: 66px;
+    padding: 7px;
+    overflow: hidden;
+
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    border-radius: 25px;
+    background: rgba(255, 255, 255, 0.68);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: blur(16px) saturate(180%);
+    box-shadow:
+      0 12px 34px rgba(22, 55, 40, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.72);
+
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    isolation: isolate;
+  }
+
+  [data-theme='dark'] .mobile-glass-tabs {
+    border-color: rgba(255, 255, 255, 0.16);
+    background: rgba(5, 24, 17, 0.78);
+    box-shadow:
+      0 14px 38px rgba(0, 0, 0, 0.38),
+      inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  }
+
+  .mobile-liquid-pill {
+    position: absolute;
+    z-index: 0;
+    top: 7px;
+    bottom: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    border-radius: 19px;
+    background: linear-gradient(
+      135deg,
+      rgba(110, 231, 183, 0.88),
+      rgba(16, 185, 129, 0.78)
+    );
+    box-shadow:
+      0 5px 18px rgba(16, 185, 129, 0.24),
+      0 0 22px rgba(52, 211, 153, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.62);
+    pointer-events: none;
+    transition:
+      left 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: left, width;
+  }
+
+  [data-theme='dark'] .mobile-liquid-pill {
+    border-color: rgba(167, 243, 208, 0.48);
+    background: linear-gradient(
+      135deg,
+      rgba(52, 211, 153, 0.48),
+      rgba(5, 150, 105, 0.58)
+    );
+    box-shadow:
+      0 5px 20px rgba(16, 185, 129, 0.25),
+      0 0 24px rgba(52, 211, 153, 0.17),
+      inset 0 1px 0 rgba(255, 255, 255, 0.20);
+  }
+
+  .mobile-tab-link {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    min-width: 0;
+    min-height: 50px;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 5px;
+    overflow: hidden;
+
+    color: var(--text-muted);
+    border-radius: 18px;
+    text-decoration: none;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    outline: none;
+    box-shadow: none;
+  }
+
+  .mobile-tab-link:focus,
+  .mobile-tab-link:active {
+    outline: none;
+    box-shadow: none;
+  }
+
+  .mobile-tab-link:focus-visible {
+    outline: 2px solid #059669;
+    outline-offset: -3px;
+  }
+
+  .mobile-tab-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 25px;
+    font-size: 19px;
+    line-height: 1;
+  }
+
+  .mobile-tab-label {
+    display: inline-block;
+    max-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateX(-4px);
+    color: #064e3b;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: -0.1px;
+    white-space: nowrap;
+    text-shadow: none !important;
+    transition:
+      max-width 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 150ms ease,
+      transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .mobile-tab-link.active {
+    color: #064e3b;
+  }
+
+  .mobile-tab-link.active .mobile-tab-label {
+    max-width: 90px;
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  [data-theme='dark'] .mobile-tab-link {
+    color: #a7c7b8;
+  }
+
+  [data-theme='dark'] .mobile-tab-link.active,
+  [data-theme='dark'] .mobile-tab-link.active .mobile-tab-label {
+    color: #eafff4;
+  }
+}
+
+@media (max-width: 380px) {
+  @media (max-width: 767px) {
+    .mobile-glass-tabs {
+      left: 10px;
+      right: 10px;
+      min-height: 62px;
+      padding: 6px;
+      gap: 3px;
+    }
+
+    .mobile-tab-link {
+      gap: 4px;
+      padding: 0 2px;
+    }
+
+    .mobile-tab-icon {
+      width: 22px;
+      font-size: 18px;
+    }
+
+    .mobile-tab-label {
+      font-size: 10px;
+    }
+  }
+}
