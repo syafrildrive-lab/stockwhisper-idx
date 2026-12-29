@@ -42,12 +42,34 @@ async function cobaJalur(ticker, urlIdx, yahoo, [status, bungkus, headers]) {
   return { status, baris };
 }
 
+
+async function dariFile(ticker, yahoo) {
+  const fs = await import('fs/promises');
+  const path = await import('path');
+  const teks = await fs.readFile(path.join(process.cwd(), 'public', 'historical', ticker + '.json'), 'utf8');
+  const j = JSON.parse(teks);
+  const isi = Array.isArray(j) ? j : (j.replies || j.baris || []);
+  const baris = isi
+    .filter(x => x && (x.tanggal || (/^\d{4}-\d{2}-\d{2}/.test(x.Date || '') && x.Close > 0)))
+    .map(x => x.tanggal ? { ...x, open: x.open || null } : ({
+      tanggal: x.Date.slice(0, 10), open: x.OpenPrice || null,
+      high: x.High || x.Close, low: x.Low || x.Close, close: x.Close,
+      prev: x.Previous || null, volume: x.Volume, value: x.Value,
+      freq: x.Frequency, fb: x.ForeignBuy, fs: x.ForeignSell }))
+    .sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+  if (!baris.length) throw new Error('file kosong');
+  const acuan = bacaCandle(await yahoo).findLast(c => c.tanggal === baris[0].tanggal)?.close;
+  if (acuan != null && Math.abs(baris[0].close - Math.round(acuan)) > tick(acuan))
+    throw new Error('close file tidak cocok dengan Yahoo');
+  return { status: 'file IDX', baris };
+}
+
 function historisIdx(ticker, yahoo) {
   const lama = simpananIdx.get(ticker);
   if (lama && Date.now() < lama.sampai) return Promise.resolve({ status: lama.status, baris: lama.baris });
   if (berjalanIdx.has(ticker)) return berjalanIdx.get(ticker);
   const urlIdx = `https://www.idx.co.id/primary/ListedCompany/GetTradingInfoSS?code=${ticker}&length=365`;
-  const janji = Promise.any(JALUR.map(j => cobaJalur(ticker, urlIdx, yahoo, j)))
+  const janji = dariFile(ticker, yahoo).catch(() => Promise.any(JALUR.map(j => cobaJalur(ticker, urlIdx, yahoo, j))))
     .then(hasil => {
       simpananIdx.set(ticker, { sampai: Date.now() + 30 * 60 * 1000, ...hasil });
       return hasil;
