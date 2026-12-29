@@ -1464,3 +1464,49 @@ tbody tr:hover {
     padding-right: 10px !important;
   }
 }
+
+
+/* =========================================================
+   TEXT CLARITY + SIDEBAR SELECTION + ONE-SHOT CARD ENTRANCE
+   ========================================================= */
+
+/* Remove text shadows globally; glass depth belongs to surfaces only. */
+html,
+body,
+body *,
+body *::before,
+body *::after {
+  text-shadow: none !important;
+}
+
+/* Sidebar is a non-selectable control surface. */
+.sidebar,
+.sidebar *,
+.sidebar button,
+.sidebar a {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
+.sidebar a {
+  -webkit-user-drag: none !important;
+}
+
+/* A single entrance animation on card render; hover never restarts it. */
+@keyframes swCardFadeUpOnce {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.glass-card {
+  animation: swCardFadeUpOnce 420ms ease-out both !important;
+  animation-iteration-count: 1 !important;
+  will-change: auto;
+}
+

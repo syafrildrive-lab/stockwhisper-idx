@@ -77,7 +77,6 @@ export default function Nav() {
             <Link
               key={menu.href}
               href={menu.href}
-              title={menu.label}
               className={`nav-link ${
                 pathname === menu.href ? 'active' : ''
               }`}
@@ -95,7 +94,6 @@ export default function Nav() {
         <button
           className="theme-btn"
           onClick={toggle}
-          title={dark ? 'Mode Terang' : 'Mode Gelap'}
         >
           <span className="theme-icon">
             {dark ? '☀️' : '🌙'}
