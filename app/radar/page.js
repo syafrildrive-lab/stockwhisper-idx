@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import LogoEmiten from '../../components/LogoEmiten';
 import { formatHarga, formatPersen } from '../../lib/data';
 
-const COLORS = ['#2962ff', '#f7931a', '#00897b', '#7e57c2', '#c2185b', '#455a64'];
 const LAIN = ['Breakout', 'Akumulasi', 'ARA watch', 'Saham tidur bangun'];
 
 const jamWIB = iso => new Date(Date.parse(iso) + 7 * 3600000).toISOString().slice(11, 16);
@@ -36,7 +36,7 @@ export default function RadarPage() {
         </li>
         {rows.map(s => (
           <li key={s.ticker}>
-            <span className="avatar" style={{ background: COLORS[(s.ticker.charCodeAt(1) + s.ticker.charCodeAt(3)) % COLORS.length] }}>{s.ticker.slice(0, 2)}</span>
+            <LogoEmiten ticker={s.ticker} />
             <span className="grow"><b>{s.ticker}</b><small>VS {desimal(s.vs)}x · {formatHarga(s.lot)} lot</small></span>
             <span className="price">
               Rp{formatHarga(s.harga)}
