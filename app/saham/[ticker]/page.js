@@ -20,49 +20,63 @@ const sejak = t => {
 const PERIODE = ['Daily', 'Weekly', 'Monthly'];
 const arahDari = d => (d > 0 ? 'up' : d < 0 ? 'down' : 'sama');
 const ringkas = n => {
-  const [bagi, unit] = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']].find(([b]) => n >= b) || [1, ''];
+  if (n == null) return '—';
+  const [bagi, unit] = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']].find(([b]) => Math.abs(n) >= b) || [1, ''];
   return (n / bagi).toFixed(unit ? 2 : 0) + unit;
 };
+const tambah = (a, b) => (a == null || b == null ? null : a + b);
 
-// Menggabungkan candle harian [tanggal, open, high, low, close, lot] (terbaru dulu) per periode.
-function susun(historis, periode) {
+// Menggabungkan baris harian (terbaru dulu) per periode.
+function susun(historis, periode, idx) {
   const grup = [];
   let kunciLalu;
-  for (const [tanggal, open, high, low, close, lot] of [...historis].reverse()) {
-    const d = new Date(`${tanggal}T00:00:00Z`);
+  for (const h of [...historis].reverse()) {
+    const d = new Date(`${h.tanggal}T00:00:00Z`);
     if (periode === 'Weekly') d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); // Senin
-    const kunci = periode === 'Monthly' ? tanggal.slice(0, 7) : d.toISOString().slice(0, 10);
-    const avg = Math.round(((high ?? close) + (low ?? close) + close) / 3);
-    const value = lot * 100 * avg;
-    const g = grup.at(-1);
-    if (kunci !== kunciLalu) grup.push({ tanggal, open, high: high ?? close, low: low ?? close, close, lot, value });
-    else Object.assign(g, { high: Math.max(g.high, high ?? close), low: Math.min(g.low, low ?? close), close, lot: g.lot + lot, value: g.value + value });
+    const kunci = periode === 'Daily' ? h.tanggal : periode === 'Monthly' ? h.tanggal.slice(0, 7) : d.toISOString().slice(0, 10);
+    if (kunci !== kunciLalu) grup.push({ ...h });
+    else {
+      const g = grup.at(-1);
+      Object.assign(g, { open: g.open ?? h.open, high: Math.max(g.high, h.high), low: Math.min(g.low, h.low), close: h.close });
+      for (const k of ['volume', 'value', 'freq', 'fb', 'fs']) g[k] = tambah(g[k], h[k]);
+    }
     kunciLalu = kunci;
   }
-  const baris = grup.map((g, i) => ({ ...g, avg: Math.round((g.high + g.low + g.close) / 3), lalu: grup[i - 1]?.close }));
-  // Minggu/bulan tertua terpotong batas 1 tahun, jadi tidak ditampilkan.
+  // IDX: rata-rata asli. Cadangan Yahoo: (High + Low + Close) / 3.
+  const baris = grup.map(g => ({ ...g, avg: Math.round(idx && g.volume ? g.value / g.volume : (g.high + g.low + g.close) / 3) }));
+  // Minggu/bulan tertua terpotong batas data, jadi tidak ditampilkan.
   return (periode === 'Daily' ? baris : baris.slice(1)).reverse();
 }
 
-function Tabel({ baris }) {
+const KOLOM = ['Date', 'Close', 'Change', 'Value', 'Freq', 'Foreign', 'Volume', 'F Buy', 'F Sell', 'Open', 'High', 'Low', 'Avg'];
+// Lebar dalam % layar: empat kolom pertama pas 100%.
+const LEBAR = [20, 17, 38, 25, ...Array(9).fill(22)];
+const TOTAL = LEBAR.reduce((a, b) => a + b);
+
+function Tabel({ baris, idx }) {
+  const lot = n => ringkas(n == null ? null : n / 100);
   return (
     <div className="sh-geser">
-      <table className="sh-tabel">
-        <colgroup>{[10, 8.5, 19, 12.5, 10, 10, 10, 10, 10].map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
-        <thead><tr>{['Date', 'Close', 'Change', 'Value*', 'Open', 'High', 'Low', 'Avg', 'Volume (lot)'].map(h => <th key={h}>{h}</th>)}</tr></thead>
+      <table className="sh-tabel" style={{ width: `${TOTAL}%` }}>
+        <colgroup>{LEBAR.map((w, i) => <col key={i} style={{ width: `${(w / TOTAL) * 100}%` }} />)}</colgroup>
+        <thead><tr>{KOLOM.map(h => <th key={h}>{h === 'Value' && !idx ? 'Value*' : h}</th>)}</tr></thead>
         <tbody>
           {baris.map(b => {
-            const d = b.lalu == null ? null : b.close - b.lalu;
-            const warna = n => (n == null || b.lalu == null ? 'sama' : arahDari(n - b.lalu));
-            const sel = n => <td className={warna(n)}>{rp(n)}</td>;
+            const d = b.prev == null ? null : b.close - b.prev;
+            const asing = b.fb == null || b.fs == null ? null : b.fb - b.fs;
+            const sel = n => <td className={n == null || d == null ? 'sama' : arahDari(n - b.prev)}>{rp(n)}</td>;
             return (
               <tr key={b.tanggal}>
                 <td>{tgl(Date.parse(b.tanggal), { day: 'numeric', month: 'short', year: '2-digit' })}</td>
                 {sel(b.close)}
-                <td className={arahDari(d)}>{d == null ? '—' : `${d > 0 ? '+' : ''}${formatHarga(d)} (${formatPersen((d / b.lalu) * 100)})`}</td>
+                <td className={arahDari(d)}>{d == null ? '—' : `${d > 0 ? '+' : ''}${formatHarga(d)} (${formatPersen((d / b.prev) * 100)})`}</td>
                 <td>{ringkas(b.value)}</td>
+                <td>{ringkas(b.freq)}</td>
+                <td className={arahDari(asing)}>{lot(asing)}</td>
+                <td>{lot(b.volume)}</td>
+                <td>{lot(b.fb)}</td>
+                <td>{lot(b.fs)}</td>
                 {sel(b.open)}{sel(b.high)}{sel(b.low)}{sel(b.avg)}
-                <td>{formatHarga(b.lot)}</td>
               </tr>
             );
           })}
@@ -154,7 +168,7 @@ export default function SahamPage() {
   const selisih = data ? data.harga - data.prev : 0;
   const arah = selisih > 0 ? 'up' : selisih < 0 ? 'down' : '';
   const s = data?.statistik;
-  const baris = data && tab !== 'Berita' ? susun(data.historis, periode) : [];
+  const baris = data && tab !== 'Berita' ? susun(data.historis, periode, data.sumberHistoris === 'IDX') : [];
 
   return (
     <>
@@ -215,8 +229,8 @@ export default function SahamPage() {
           ) : (
             <>
               <div style={{ marginTop: 10 }}><Segmen pilihan={PERIODE} aktif={periode} pilih={p => { setPeriode(p); setJumlah(20); }} /></div>
-              <Tabel baris={baris.slice(0, jumlah)} />
-              <p className="note">*Value perkiraan: volume × Avg, dengan Avg = (High + Low + Close) / 3.</p>
+              <Tabel baris={baris.slice(0, jumlah)} idx={data.sumberHistoris === 'IDX'} />
+              {data.sumberHistoris !== 'IDX' && <p className="note">Data IDX belum bisa diambil, ini cadangan Yahoo. *Value perkiraan: volume × Avg, dengan Avg = (High + Low + Close) / 3.</p>}
             </>
           )}
           {jumlah < (tab === 'Berita' ? data.berita?.length || 0 : baris.length) && (
