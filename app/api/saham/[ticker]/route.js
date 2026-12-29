@@ -16,23 +16,40 @@ const IDX_HEADERS = {
 };
 const simpananIdx = new Map(); // ticker -> { sampai, baris }
 
-async function historisIdx(ticker) {
+// Jalur dicoba berurutan. Proxy hanya menerima URL publik IDX, tanpa header tambahan.
+const JALUR = [
+  ['ok', u => u, IDX_HEADERS],
+  ['ok-proxy:codetabs', u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`],
+  ['ok-proxy:allorigins', u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`],
+  ['ok-proxy:corsproxy', u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`]
+];
+const tick = h => (h < 200 ? 1 : h < 500 ? 2 : h < 2000 ? 5 : h < 5000 ? 10 : 25);
+
+async function historisIdx(ticker, yahoo) {
   const lama = simpananIdx.get(ticker);
-  if (lama && Date.now() < lama.sampai) return { status: 'ok', baris: lama.baris };
-  try {
-    const res = await fetch(`https://www.idx.co.id/primary/ListedCompany/GetTradingInfoSS?code=${ticker}&length=365`, { headers: IDX_HEADERS, cache: 'no-store', signal: AbortSignal.timeout(8000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const baris = ((await res.json()).replies || [])
-      .filter(x => /^\d{4}-\d{2}-\d{2}/.test(x.Date) && x.Close > 0)
-      .map(x => ({ tanggal: x.Date.slice(0, 10), open: x.OpenPrice || null, high: x.High || x.Close, low: x.Low || x.Close, close: x.Close, prev: x.Previous || null, volume: x.Volume, value: x.Value, freq: x.Frequency, fb: x.ForeignBuy, fs: x.ForeignSell }))
-      .sort((a, b) => b.tanggal.localeCompare(a.tanggal));
-    if (!baris.length) throw new Error('balasan kosong');
-    simpananIdx.set(ticker, { sampai: Date.now() + 30 * 60 * 1000, baris });
-    return { status: 'ok', baris };
-  } catch (e) {
-    console.warn(`IDX ${ticker} gagal: ${e.message}`);
-    return { status: e.message, baris: null };
+  if (lama && Date.now() < lama.sampai) return { status: lama.status, baris: lama.baris };
+  const urlIdx = `https://www.idx.co.id/primary/ListedCompany/GetTradingInfoSS?code=${ticker}&length=365`;
+  let alasan;
+  for (const [status, bungkus, headers] of JALUR) {
+    try {
+      const res = await fetch(bungkus(urlIdx), { headers, cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
+      const baris = ((await res.json()).replies || [])
+        .filter(x => /^\d{4}-\d{2}-\d{2}/.test(x.Date) && x.Close > 0)
+        .map(x => ({ tanggal: x.Date.slice(0, 10), open: x.OpenPrice || null, high: x.High || x.Close, low: x.Low || x.Close, close: x.Close, prev: x.Previous || null, volume: x.Volume, value: x.Value, freq: x.Frequency, fb: x.ForeignBuy, fs: x.ForeignSell }))
+        .sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+      if (!baris.length) throw new Error('balasan kosong');
+      // Cocokkan baris terbaru dengan close Yahoo pada tanggal yang sama (toleransi 1 tick).
+      const acuan = bacaCandle(await yahoo).findLast(c => c.tanggal === baris[0].tanggal)?.close;
+      if (acuan != null && Math.abs(baris[0].close - Math.round(acuan)) > tick(acuan)) throw new Error(`close ${baris[0].tanggal} tidak cocok dengan Yahoo`);
+      simpananIdx.set(ticker, { sampai: Date.now() + 30 * 60 * 1000, status, baris });
+      return { status, baris };
+    } catch (e) {
+      alasan = e.message;
+      console.warn(`IDX ${ticker} [${status}] gagal: ${alasan}`);
+    }
   }
+  return { status: alasan, baris: null };
 }
 
 async function berita(ticker) {
@@ -53,11 +70,12 @@ export async function GET(_, { params }) {
   const ticker = String(params.ticker).toUpperCase();
   if (!/^[A-Z]{4}$/.test(ticker)) return Response.json({ ok: false }, { status: 404 });
   const ambil = (range, interval) => yahooChart(`${ticker}.JK`, `range=${range}&interval=${interval}`);
+  const setahunJanji = ambil('1y', '1d');
   const [hasil, setahun, news, idx] = await Promise.all([
     Promise.all(Object.values(FRAME).map(f => ambil(...f))),
-    ambil('1y', '1d'),
+    setahunJanji,
     berita(ticker),
-    historisIdx(ticker)
+    historisIdx(ticker, setahunJanji)
   ]);
   const r = hasil[3]; // 3mo harian: sumber yang sama dengan Radar
   const harian = bacaCandle(r).filter(c => c.volume > 0);
