@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Icon from '../components/Icon';
+import LogoEmiten from '../components/LogoEmiten';
 
 const CARDS = [['Berita', 'news'], ['Kalender', 'calendar'], ['Broker', 'broker']];
 const EMPTY = { Berita: ['Aliran Berita', 'Belum ada berita'], Kalender: ['Kalender', 'Belum ada agenda'], Broker: ['Broker', 'Belum ada data broker'] };
 const INDICES = [
-  ['IHSG', 'IH', 'ihsg'],
-  ['IDX LQ45', '45', 'lq45'],
-  ['KOMPAS100', '100', null]
+  ['IHSG', 'IHSG', 'ihsg'],
+  ['IDX LQ45', 'LQ45', 'lq45'],
+  ['KOMPAS100', 'KOMPAS100', null]
 ];
 // Belum ada sumber data untuk KOMPAS100, masih contoh.
 const CONTOH_KOMPAS100 = { harga: 1104.83, persen: -1.14, sparkline: [32, 21, 19, 13, 9, 14, 11, 12, 23, 19, 20, 18] };
@@ -76,13 +77,13 @@ export default function KompasPage() {
         <>
           <p className="note">KOMPAS100 masih data contoh.</p>
           <div className="scroller">
-            {shown.map(([name, badge, key]) => {
+            {shown.map(([name, kode, key]) => {
               const d = key ? indices?.[key] : CONTOH_KOMPAS100;
               const ada = d?.harga != null;
               const warna = ada ? (d.persen >= 0 ? 'up' : 'down') : '';
               return (
                 <article className="index-card" key={name}>
-                  <div className="row"><span className="avatar small">{badge}</span><b>{name}</b></div>
+                  <div className="row"><LogoEmiten ticker={kode} ukuran={28} /><b>{name}</b></div>
                   <div className="big">{ada ? angka2(d.harga) : '—'}</div>
                   <div className={warna}>
                     {ada

@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon';
+import LogoEmiten from '../../components/LogoEmiten';
 import { STOCKS, formatHarga, formatPersen } from '../../lib/data';
 
 const KEY = 'stockwhisper_watchlist';
 const LISTS = { 'Perbankan': ['BBCA', 'BBRI', 'BMRI', 'BBNI'], 'Energi & tambang': ['ADRO', 'PTBA', 'ANTM', 'MDKA', 'INCO'] };
-const COLORS = ['#2962ff', '#f7931a', '#00897b', '#7e57c2', '#c2185b', '#455a64'];
 
 export default function WatchlistPage() {
   const [mine, setMine] = useState(['BBCA', 'BBRI', 'TLKM', 'ANTM']);
@@ -67,7 +67,7 @@ export default function WatchlistPage() {
           const s = STOCKS.find(x => x.ticker === t);
           return (
             <li key={t}>
-              <span className="avatar" style={{ background: COLORS[(t.charCodeAt(1) + t.charCodeAt(3)) % COLORS.length] }}>{t.slice(0, 2)}</span>
+              <LogoEmiten ticker={t} />
               <span className="grow"><b>{t}</b><small>{s ? s.name : 'Belum ada data'}</small></span>
               {s && (
                 <span className="price">
