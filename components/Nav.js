@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   IHSG_SUMMARY,
   formatHarga,
@@ -20,6 +20,7 @@ export default function Nav() {
   const pathname = usePathname();
   const [dark, setDark] = useState(false);
   const [open, setOpen] = useState(false);
+  const tabsRef = useRef(null);
 
   useEffect(() => {
     const saved = localStorage.getItem('sw_theme');
@@ -32,6 +33,45 @@ export default function Nav() {
       document.documentElement.setAttribute('data-theme', 'light');
     }
   }, []);
+
+  // Measure the real active tab box so the liquid pill never overlaps neighbors.
+  useEffect(() => {
+    const nav = tabsRef.current;
+    if (!nav) return;
+
+    const updatePill = () => {
+      const active = nav.querySelector('.mobile-tab-link.active');
+      if (!active) return;
+
+      const navRect = nav.getBoundingClientRect();
+      const activeRect = active.getBoundingClientRect();
+      const inset = 3;
+      const left = activeRect.left - navRect.left - nav.clientLeft + inset;
+      const width = Math.max(0, activeRect.width - inset * 2);
+
+      nav.style.setProperty('--pill-x', `${left}px`);
+      nav.style.setProperty('--pill-w', `${width}px`);
+    };
+
+    updatePill();
+
+    const observer = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(updatePill)
+      : null;
+
+    observer?.observe(nav);
+    const active = nav.querySelector('.mobile-tab-link.active');
+    if (active) observer?.observe(active);
+
+    window.addEventListener('resize', updatePill);
+    window.addEventListener('orientationchange', updatePill);
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updatePill);
+      window.removeEventListener('orientationchange', updatePill);
+    };
+  }, [pathname]);
 
   const toggle = () => {
     const next = !dark;
@@ -120,44 +160,16 @@ export default function Nav() {
       </aside>
 
       <nav
+        ref={tabsRef}
         className="mobile-glass-tabs"
         aria-label="Navigasi utama"
-        style={{
-          '--active-tab': MENU.findIndex(menu => pathname === menu.href) < 0
-            ? 0
-            : MENU.findIndex(menu => pathname === menu.href),
-          '--tab-columns': MENU.map((_, index) =>
-            index === (MENU.findIndex(menu => pathname === menu.href) < 0
-              ? 0
-              : MENU.findIndex(menu => pathname === menu.href))
-              ? '1.65fr'
-              : '1fr'
-          ).join(' ')
-        }}
       >
-        {(() => {
-          const activeIndex = Math.max(
-            0,
-            MENU.findIndex(menu => pathname === menu.href)
-          );
-          const activeWeight = 1.65;
-          const totalWeight = 3 + activeWeight;
-          const leftWeight = activeIndex;
-          const activeWidth = activeWeight;
+        <span
+          className="mobile-liquid-pill"
+          aria-hidden="true"
+        />
 
-          return (
-            <span
-              className="mobile-liquid-pill"
-              aria-hidden="true"
-              style={{
-                left: `${(leftWeight / totalWeight) * 100}%`,
-                width: `${(activeWidth / totalWeight) * 100}%`
-              }}
-            />
-          );
-        })()}
-
-        {MENU.map((menu, index) => {
+        {MENU.map((menu) => {
           const active = pathname === menu.href;
 
           return (
