@@ -40,7 +40,7 @@ export default function WatchlistPage() {
     <>
       <header className="titlebar">
         <h1>Watchlist</h1>
-        <button className="icon-btn ring" aria-label={adding ? 'Selesai' : 'Tambah saham'}
+        <button className="icon-btn solid" aria-label={adding ? 'Selesai' : 'Tambah saham'}
           onClick={() => { setAdding(!adding); setTab('Daftar saya'); }}>
           <Icon name={adding ? 'close' : 'plus'} />
         </button>
@@ -60,7 +60,9 @@ export default function WatchlistPage() {
       </div>
       <p className="note">Harga contoh, bukan harga pasar.</p>
 
-      <ul className="list">
+      <div className="cols"><span>SIMBOL</span><span>TERAKHIR · PERUB.%</span></div>
+
+      <ul className="list watch">
         {rows.map(t => {
           const s = STOCKS.find(x => x.ticker === t);
           return (

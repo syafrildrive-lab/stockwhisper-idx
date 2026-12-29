@@ -15,7 +15,7 @@ small{display:block;color:var(--muted);font-size:12.5px}
 .brandbar .icon-btn{position:absolute;right:-8px}
 .titlebar{display:flex;justify-content:space-between;align-items:center;min-height:48px;margin-bottom:12px}
 .icon-btn{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;flex:none}
-.ring{border:1px solid var(--line)}
+.solid{background:var(--line)}
 .field{width:100%;min-height:44px;padding:0 14px;border-radius:12px;background:var(--surface);margin-top:8px}
 .field.auto{width:auto;margin:0;font-weight:650}
 .primary{margin-top:8px;min-height:44px;padding:0 18px;border-radius:12px;background:var(--accent);color:#fff;font-weight:600}
@@ -27,9 +27,9 @@ small{display:block;color:var(--muted);font-size:12.5px}
 .chips{margin-bottom:8px}
 .chips>*{padding:10px 16px;border-radius:12px;color:var(--muted);font-weight:600}
 .chips [aria-pressed=true]{background:var(--surface);color:var(--text)}
-.tabs{gap:22px;border-bottom:1px solid var(--line);margin-top:12px}
-.tabs button{padding:12px 0;color:var(--muted);font-weight:600;border-bottom:3px solid transparent}
-.tabs [aria-pressed=true]{color:var(--text);border-bottom-color:var(--accent)}
+.tabs{gap:22px;margin-top:12px}
+.tabs button{padding:12px 0;color:var(--muted);font-weight:600;border-bottom:2px solid transparent}
+.tabs [aria-pressed=true]{color:var(--text);border-bottom-color:var(--text)}
 .note{color:var(--muted);font-size:12.5px;margin:8px 0}
 .index-card{width:200px;border:1px solid var(--line);border-radius:22px;padding:14px 0 0;overflow:hidden}
 .index-card>div{padding:0 14px}
@@ -46,6 +46,10 @@ small{display:block;color:var(--muted);font-size:12.5px}
 .avatar.small{width:28px;height:28px;font-size:11px}
 .list{list-style:none}
 .list li{display:flex;align-items:center;gap:12px;min-height:68px;border-bottom:1px solid var(--line)}
+.cols{display:flex;justify-content:space-between;margin-top:14px;color:var(--muted);font-size:11px;letter-spacing:.08em;opacity:.75}
+.watch li{position:relative;border-bottom:0}
+.watch li::after{content:"";position:absolute;left:52px;right:0;bottom:0;height:1px;background:rgba(0,0,0,.07)}
+:root[data-theme=dark] .watch li::after{background:rgba(255,255,255,.06)}
 .price{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-weight:650}
 .badge{font-size:12px;padding:1px 9px;border-radius:99px}
 .badge.up{background:var(--up-bg)}
