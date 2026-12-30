@@ -38,7 +38,7 @@ function susun(historis, periode, idx) {
     else {
       const g = grup.at(-1);
       Object.assign(g, { open: g.open ?? h.open, high: Math.max(g.high, h.high), low: Math.min(g.low, h.low), close: h.close });
-      for (const k of ['volume', 'value', 'freq', 'fb', 'fs']) g[k] = tambah(g[k], h[k]);
+      for (const k of ['volume', 'value', 'freq', 'fb', 'fs', 'foreign_net']) g[k] = tambah(g[k], h[k]);
     }
     kunciLalu = kunci;
   }
@@ -46,6 +46,15 @@ function susun(historis, periode, idx) {
   const baris = grup.map(g => ({ ...g, avg: Math.round(idx && g.volume ? g.value / g.volume : (g.high + g.low + g.close) / 3) }));
   // Minggu/bulan tertua terpotong batas data, jadi tidak ditampilkan.
   return (periode === 'Daily' ? baris : baris.slice(1)).reverse();
+}
+
+function dariApi(baris) {
+  return baris.map((b, i) => ({
+    tanggal: b.date, open: b.open, high: b.high, low: b.low, close: b.close,
+    prev: baris[i + 1]?.close ?? null,
+    volume: b.volume, value: b.value, freq: b.frequency,
+    foreign_net: b.foreign_net, fb: null, fs: null
+  }));
 }
 
 const KOLOM = ['Date', 'Close', 'Change', 'Value', 'Freq', 'Foreign', 'Volume', 'F Buy', 'F Sell', 'Open', 'High', 'Low', 'Avg'];
@@ -63,7 +72,7 @@ function Tabel({ baris, idx }) {
         <tbody>
           {baris.map(b => {
             const d = b.prev == null ? null : b.close - b.prev;
-            const asing = b.fb == null || b.fs == null ? null : b.fb - b.fs;
+            const asing = b.foreign_net ?? (b.fb == null || b.fs == null ? null : b.fb - b.fs);
             const sel = n => <td className={n == null || d == null ? 'sama' : arahDari(n - b.prev)}>{rp(n)}</td>;
             return (
               <tr key={b.tanggal}>
@@ -145,6 +154,9 @@ export default function SahamPage() {
   const [jumlah, setJumlah] = useState(5);
   const [periode, setPeriode] = useState('Daily');
   const [daftar, setDaftar] = useState(AWAL);
+  const [hist, setHist] = useState(null);
+  const [histMuat, setHistMuat] = useState(false);
+  const [histGagal, setHistGagal] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -159,6 +171,20 @@ export default function SahamPage() {
       .finally(() => setMemuat(false));
   }, [ticker]);
 
+  useEffect(() => {
+    if (tab !== 'Historical Data') return;
+    let batal = false;
+    setHist(null);
+    setHistMuat(true);
+    setHistGagal(false);
+    fetch(`/api/historical?ticker=${encodeURIComponent(ticker)}`)
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then(d => { if (!d.ok || !Array.isArray(d.historis) || !d.historis.length) throw new Error(); if (!batal) setHist(d.historis); })
+      .catch(() => { if (!batal) setHistGagal(true); })
+      .finally(() => { if (!batal) setHistMuat(false); });
+    return () => { batal = true; };
+  }, [ticker, tab]);
+
   const ada = daftar.includes(ticker);
   const simpan = () => {
     const baru = ada ? daftar.filter(t => t !== ticker) : [ticker, ...daftar];
@@ -168,7 +194,7 @@ export default function SahamPage() {
   const selisih = data ? data.harga - data.prev : 0;
   const arah = selisih > 0 ? 'up' : selisih < 0 ? 'down' : '';
   const s = data?.statistik;
-  const baris = data && tab !== 'Berita' ? susun(data.historis, periode, data.sumberHistoris === 'IDX') : [];
+  const baris = tab === 'Historical Data' && hist ? susun(dariApi(hist), periode, true) : [];
 
   return (
     <>
@@ -229,8 +255,9 @@ export default function SahamPage() {
           ) : (
             <>
               <div style={{ marginTop: 10 }}><Segmen pilihan={PERIODE} aktif={periode} pilih={p => { setPeriode(p); setJumlah(20); }} /></div>
-              <Tabel baris={baris.slice(0, jumlah)} idx={data.sumberHistoris === 'IDX'} />
-              {data.sumberHistoris !== 'IDX' && <p className="note">Data IDX belum bisa diambil, ini cadangan Yahoo. *Value perkiraan: volume × Avg, dengan Avg = (High + Low + Close) / 3.</p>}
+              {histMuat ? <div className="empty">Memuat data…</div>
+                : histGagal || !hist ? <div className="empty">Data tidak tersedia</div>
+                : <Tabel baris={baris.slice(0, jumlah)} idx />}
             </>
           )}
           {jumlah < (tab === 'Berita' ? data.berita?.length || 0 : baris.length) && (
