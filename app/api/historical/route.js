@@ -18,6 +18,10 @@ function tigaTahunLalu(hariIni) {
 }
 
 const bil = n => (n == null || n === '' ? null : (Number.isFinite(Number(n)) ? Number(n) : null));
+const ambilBil = (o, ...keys) => {
+  for (const k of keys) if (o && o[k] != null && o[k] !== '') return bil(o[k]);
+  return null;
+};
 
 function petakan(baris) {
   if (!Array.isArray(baris)) return null;
@@ -31,7 +35,9 @@ function petakan(baris) {
       volume: bil(b.volume),
       value: bil(b.value),
       frequency: bil(b.frequency),
-      foreign_net: bil(b.foreign_net)
+      foreign_buy: ambilBil(b, 'foreign_buy', 'foreignBuy', 'fbuy', 'f_buy', 'buy_foreign', 'foreignBuyVolume'),
+      foreign_sell: ambilBil(b, 'foreign_sell', 'foreignSell', 'fsell', 'f_sell', 'sell_foreign', 'foreignSellVolume'),
+      foreign_net: ambilBil(b, 'foreign_net', 'foreignNet', 'fnet', 'net_foreign')
     }))
     .filter(b => /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') && b.close != null && b.close > 0)
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -50,7 +56,13 @@ async function ambil(ticker, key) {
     cache: 'no-store',
     signal: AbortSignal.timeout(15000)
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  console.log(`[historical] ${ticker} status=${res.status}`);
+  if (!res.ok) {
+    const pesan = await res.json().catch(() => ({}));
+    const aman = typeof pesan.message === 'string' && !pesan.message.includes(key) ? pesan.message : 'tanpa pesan';
+    console.warn(`[historical] ${ticker} gagal HTTP ${res.status}: ${aman}`);
+    throw new Error(`HTTP ${res.status}`);
+  }
   const json = await res.json();
   const baris = petakan(json?.data?.data);
   if (!baris) throw new Error('balasan kosong');
@@ -66,7 +78,8 @@ function historical(ticker, key) {
       cache.set(ticker, { sampai: Date.now() + TTL, baris });
       return baris;
     })
-    .catch(() => {
+    .catch(e => {
+      console.warn(`[historical] ${ticker} gagal: ${e.message}`);
       cache.set(ticker, { sampai: Date.now() + TTL, baris: null });
       return null;
     })

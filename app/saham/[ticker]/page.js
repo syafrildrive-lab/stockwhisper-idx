@@ -53,7 +53,9 @@ function dariApi(baris) {
     tanggal: b.date, open: b.open, high: b.high, low: b.low, close: b.close,
     prev: baris[i + 1]?.close ?? null,
     volume: b.volume, value: b.value, freq: b.frequency,
-    foreign_net: b.foreign_net, fb: null, fs: null
+    foreign_net: b.foreign_net ?? null,
+    fb: b.foreign_buy ?? null, fs: b.foreign_sell ?? null,
+    foreign_value: true
   }));
 }
 
@@ -64,6 +66,7 @@ const TOTAL = LEBAR.reduce((a, b) => a + b);
 
 function Tabel({ baris, idx }) {
   const lot = n => ringkas(n == null ? null : n / 100);
+  const fval = (n, rupiah) => (n == null ? '—' : rupiah ? ringkas(n) : lot(n));
   return (
     <div className="sh-geser">
       <table className="sh-tabel" style={{ width: `${TOTAL}%` }}>
@@ -73,6 +76,7 @@ function Tabel({ baris, idx }) {
           {baris.map(b => {
             const d = b.prev == null ? null : b.close - b.prev;
             const asing = b.foreign_net ?? (b.fb == null || b.fs == null ? null : b.fb - b.fs);
+            const fr = !!b.foreign_value;
             const sel = n => <td className={n == null || d == null ? 'sama' : arahDari(n - b.prev)}>{rp(n)}</td>;
             return (
               <tr key={b.tanggal}>
@@ -81,10 +85,10 @@ function Tabel({ baris, idx }) {
                 <td className={arahDari(d)}>{d == null ? '—' : `${d > 0 ? '+' : ''}${formatHarga(d)} (${formatPersen((d / b.prev) * 100)})`}</td>
                 <td>{ringkas(b.value)}</td>
                 <td>{ringkas(b.freq)}</td>
-                <td className={arahDari(asing)}>{lot(asing)}</td>
+                <td className={arahDari(asing)}>{fval(asing, fr)}</td>
                 <td>{lot(b.volume)}</td>
-                <td>{lot(b.fb)}</td>
-                <td>{lot(b.fs)}</td>
+                <td>{fval(b.fb, fr)}</td>
+                <td>{fval(b.fs, fr)}</td>
                 {sel(b.open)}{sel(b.high)}{sel(b.low)}{sel(b.avg)}
               </tr>
             );
