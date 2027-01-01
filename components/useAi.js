@@ -1,0 +1,110 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+
+// Logika PIN, model, dan kirim. Dipakai halaman /ai dan panel melayang.
+export default function useAi() {
+  const [status, setStatus] = useState("cek");
+  const [pin, setPin] = useState("");
+  const [unlockLoading, setUnlockLoading] = useState(false);
+  const [unlockError, setUnlockError] = useState("");
+  const [models, setModels] = useState([]);
+  const [model, setModel] = useState("");
+  const [pesan, setPesan] = useState([]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const logRef = useRef(null);
+
+  async function muatModel() {
+    const r = await fetch("/api/ai/models", { cache: "no-store" });
+    if (r.status === 401) {
+      setStatus("kunci");
+      return false;
+    }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Gagal memuat daftar model.");
+    const list = Array.isArray(j.models) ? j.models : [];
+    setModels(list);
+    setModel((lama) => (lama && list.some((m) => m.id === lama) ? lama : list[0]?.id || ""));
+    setStatus("buka");
+    return true;
+  }
+
+  useEffect(() => {
+    muatModel().catch((e) => {
+      setStatus("kunci");
+      setUnlockError(e.message || "Gagal memeriksa sesi.");
+    });
+  }, []);
+
+  useEffect(() => {
+    const el = logRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [pesan, loading]);
+
+  async function unlock(e) {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(pin)) {
+      setUnlockError("PIN harus 6 digit angka.");
+      return;
+    }
+    setUnlockLoading(true);
+    setUnlockError("");
+    try {
+      const r = await fetch("/api/ai/unlock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setUnlockError(j.error || "PIN salah.");
+        setPin("");
+        return;
+      }
+      setPin("");
+      await muatModel();
+    } catch {
+      setUnlockError("Gagal menghubungi server. Coba lagi.");
+    } finally {
+      setUnlockLoading(false);
+    }
+  }
+
+  async function kirim(e, teksLain, gambar) {
+    e?.preventDefault();
+    const teks = (teksLain ?? input).trim();
+    if (!teks || loading) return;
+    if (!model) {
+      setError("Pilih model dulu.");
+      return;
+    }
+    const berikut = [...pesan, { role: "user", content: teks }];
+    setPesan(berikut);
+    setInput("");
+    setLoading(true);
+    setError("");
+    try {
+      const r = await fetch("/api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model, messages: berikut, image: gambar || undefined }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 401) {
+        setPesan([]);
+        setStatus("kunci");
+        setUnlockError("Sesi berakhir. Masukkan PIN lagi.");
+        return;
+      }
+      if (!r.ok) throw new Error(j.error || "Gagal mendapatkan jawaban.");
+      setPesan((p) => [...p, { role: "assistant", content: j.message.content }]);
+    } catch (err) {
+      setError(err.message || "Terjadi kesalahan.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return { status, setStatus, pin, setPin, unlockLoading, setUnlockLoading, unlockError, setUnlockError, models, setModels, model, setModel, pesan, setPesan, input, setInput, loading, setLoading, error, setError, logRef, muatModel, unlock, kirim };
+}

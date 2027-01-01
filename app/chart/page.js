@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Icon from '../../components/Icon';
 import { STOCKS } from '../../lib/data';
 
 export default function ChartPage() {
   const [ticker, setTicker] = useState('BBCA');
+  useEffect(() => { try { localStorage.setItem('sw-ticker-aktif', ticker); } catch {} }, [ticker]);
   const [tf, setTf] = useState('1H');
 
   return (

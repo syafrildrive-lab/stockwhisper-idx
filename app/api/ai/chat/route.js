@@ -49,6 +49,11 @@ export async function POST(req) {
     );
   }
 
+  const image = typeof body?.image === "string" && body.image.startsWith("data:image/") && body.image.length < 4e6 ? body.image : null;
+  if (image && !model.vision) return Response.json({ error: "Model ini tidak bisa membaca gambar. Pilih model vision." }, { status: 400 });
+  const akhir = messages[messages.length - 1];
+  if (image) akhir.content = [{ type: "text", text: akhir.content }, { type: "image_url", image_url: { url: image } }];
+
   let url;
   let key;
   if (model.provider === "openrouter") {
