@@ -95,58 +95,131 @@ async function jalankan(tool, a) {
 
 // beri waktu panel menggambar status sebelum diganti
 const jeda = () => new Promise(r => setTimeout(r, 500));
+// batas menunggu model sesudah chart sudah berubah
+const TUNGGU_MODEL = 45000;
+const denganBatas = (janji, ms) => new Promise((ok, gagal) => {
+  const t = setTimeout(() => gagal(new Error("model tidak membalas dalam " + ms / 1000 + " detik")), ms);
+  janji.then(ok, gagal).finally(() => clearTimeout(t));
+});
+
+// ---- laporan ditulis panel dari balasan tool, bukan dari model ----
+const format = v => typeof v === "number" ? v.toLocaleString("id-ID", { maximumFractionDigits: 2 }) : "belum ada";
+// nama indikator katalog sudah memuat periodenya; indikator bawaan (id tanpa #) ditambah inputnya
+function sebut(e) {
+  if (e.id.includes("#")) return e.nama;
+  const i = e.input || {};
+  const p = i.Length ?? i["Anchor Period"] ?? (i.Fast && `${i.Fast} ${i.Slow} ${i.Signal}`);
+  return p ? `${e.nama} ${p}` : e.nama;
+}
+function nilaiTeks(e) {
+  const n = e.nilai || [];
+  if (!n.length) return "";
+  return ", nilai " + (n.length === 1 ? format(n[0].nilai) : n.map(x => `${x.plot} ${format(x.nilai)}`).join(", "));
+}
+const cocok = (daftar, id) => {
+  const k = String(id ?? "").toLowerCase() === "bb" ? "bollinger bands" : String(id ?? "").toLowerCase();
+  return daftar.find(e => e.id.toLowerCase() === k) || daftar.find(e => e.id.toLowerCase().startsWith(k + "#"));
+};
+const bacaIndikator = async () => { try { return ringkas(await panggilChart("getState")).indikator; } catch { return []; } };
+const KERJA = { addIndicator: "memasang", removeIndicator: "menghapus", setVisible: "mengubah tampilan", setSettings: "mengubah setelan", getState: "membaca chart", searchIndicators: "mencari indikator", getSource: "membaca kode" };
+
+// jalankan satu tool yang mengubah chart, kembalikan hasil dan baris laporannya
+async function ubah(tool, a) {
+  const sebelum = await bacaIndikator();
+  const lama = cocok(sebelum, a.id);
+  const nama = lama ? sebut(lama) : String(a.id ?? "indikator").toUpperCase();
+  try {
+    const hasil = await jalankan(tool, a);
+    if (tool === "addIndicator") return { hasil, ok: true, teks: sebut(hasil) + (hasil.sudahAda ? " sudah terpasang" : " terpasang") + nilaiTeks(hasil) };
+    // balasan tool ini tidak memuat nama dan nilai: ambil dari keadaan chart sebelum dan sesudahnya
+    const sesudah = await bacaIndikator();
+    if (tool === "removeIndicator") {
+      const hilang = sebelum.find(e => !sesudah.some(x => x.id === e.id));
+      return { hasil, ok: true, teks: (hilang ? sebut(hilang) : nama) + " dihapus" };
+    }
+    const berubah = sesudah.find(x => sebelum.some(e => e.id === x.id && (e.visible !== x.visible || JSON.stringify(e.input) !== JSON.stringify(x.input))));
+    const e = berubah || cocok(sesudah, a.id);
+    const kata = tool === "setVisible" ? (a.visible ? " ditampilkan" : " disembunyikan") : " diubah setelannya";
+    return { hasil, ok: true, teks: (e ? sebut(e) + kata + nilaiTeks(e) : nama + kata) };
+  } catch (err) {
+    const kerja = tool === "setVisible" ? (a.visible ? "menampilkan" : "menyembunyikan") : KERJA[tool];
+    return { hasil: null, ok: false, error: err.message, teks: `Gagal ${kerja} ${nama}: ${err.message}` };
+  }
+}
+
+// buang sisa tag dan pagar kosong; kalimat yang hanya mengulang laporan panel juga dibuang
+const ULANG = /\b(berhasil|gagal|(ter|di|me[mn]|meng)?(pasang|hapus)(kan)?|(di|me)?sembunyikan|menyembunyikan|(di|me)?(n|t)ampilkan|(di|meng)?ubah)\b/i;
+function rapikan(teks, laporan) {
+  let t = teks.replace(/<think>[\s\S]*?(<\/think>|$)/gi, "").replace(/<\/?tool_call>/gi, "").replace(/```[\w-]*\s*```/g, "").replace(/[\u200B-\u200D\uFEFF]/g, "");
+  if (laporan.length) {
+    const nama = laporan.flatMap(l => [l.id, l.teks.replace(/^Gagal \S+ /, "").split(/[ :]/)[0]]).filter(Boolean).map(s => s.toLowerCase());
+    t = t.split("\n").map(baris => baris.split(/(?<=[.!?])\s+/).filter(k => {
+      const kecil = k.toLowerCase();
+      const laporanLagi = k.length <= 140 && ULANG.test(k) && (kecil.includes("indikator") || nama.some(n => kecil.includes(n)));
+      return !laporanLagi && !/^\W*(selesai|sudah|baik|oke|done)\W*$/i.test(k);
+    }).join(" ")).join("\n").replace(/\n{3,}/g, "\n\n");
+  }
+  return /[\p{L}\p{N}]/u.test(t) ? t.trim() : "";
+}
 
 export function buatAlur(ringkasan, setLangkah) {
-  return async (riwayat, minta, gambar) => {
+  return async (riwayat, minta, gambar, tampil) => {
     // selalu baca ulang: pengguna bisa mengubah chart dengan tangan
     setLangkah("Membaca chart...");
     try { ringkasan.current = ringkas(await panggilChart("getState")); } catch { ringkasan.current = null; }
     setLangkah("");
     const msgs = [{ role: "system", content: instruksi(ringkasan.current).slice(0, 12000) }, ...riwayat.slice(-24).map(m => ({ role: m.role, content: m.content.slice(0, 12000) }))];
-    const jejak = [];
+    const laporan = [], beres = new Set();
     let pakai = false, diubah = null;
-    const selesai = content => {
+    const pesan = tambahan => {
       const chip = !pakai ? [] : diubah === "addIndicator" ? ["Sembunyikan indikator itu", "Ubah periodenya jadi 21", "Jelaskan sinyalnya"]
         : diubah === "removeIndicator" ? ["Indikator apa yang aktif?", "Pasang lagi indikator itu"] : ["Jelaskan sinyalnya", "Indikator apa yang aktif?"];
-      return { role: "assistant", content, jejak, chip };
+      const content = [laporan.map(l => l.teks).join("\n"), tambahan].filter(Boolean).join("\n\n");
+      return { role: "assistant", content: content || "Model tidak memberi jawaban. Coba kirim lagi.", gagal: laporan.some(l => !l.ok), chip };
     };
     for (let putaran = 0; ; putaran++) {
       let isi;
       try {
-        isi = await minta(msgs, putaran ? undefined : gambar);
+        const janji = minta(msgs, putaran ? undefined : gambar);
+        isi = await (diubah ? denganBatas(janji, TUNGGU_MODEL) : janji);
       } catch (e) {
         if (!pakai) throw e;
-        // tool sudah jalan: jangan hilangkan jejaknya
-        return selesai("Gagal menyusun jawaban: " + e.message + (jejak.length ? " Hasil aksi di chart ada di bawah." : ""));
+        return pesan("Penjelasan dari model tidak tersedia: " + e.message);
       }
       if (isi == null) return null;
       const { panggilan, teks } = bacaTool(isi);
-      if (!panggilan.length || putaran === 5) {
-        let akhir = teks;
-        if (panggilan.length) akhir = (akhir + "\nSaya berhenti setelah 5 putaran tool. Permintaan belum selesai; coba pecah jadi langkah yang lebih kecil.").trim();
-        const gagal = jejak.filter(x => !x.ok).map(x => x.teks).join("\n");
-        return selesai(akhir || gagal || "Selesai.");
+      // panggilan yang persis sama dan sudah berhasil tidak dijalankan lagi
+      const baru = panggilan.filter(j => !j || !beres.has(JSON.stringify([j.tool, j.args || {}])));
+      if (!baru.length || putaran === 5) {
+        const batas = baru.length ? "Saya berhenti setelah 5 putaran tool. Permintaan belum selesai; coba pecah jadi langkah yang lebih kecil." : "";
+        return pesan([rapikan(teks, laporan), batas].filter(Boolean).join("\n"));
       }
       pakai = true;
       const hasil = [];
-      for (const j of panggilan) {
+      for (const j of baru) {
         const tool = j?.tool ?? "?", a = j?.args || {};
-        const nama = label(tool, a);
-        setLangkah(nama + "...");
+        const kunci = JSON.stringify([tool, a]);
+        if (j && beres.has(kunci)) continue;
+        setLangkah(label(tool, a) + "...");
         await jeda();
-        try {
-          if (!j) throw new Error("format JSON tool tidak valid");
-          hasil.push({ tool, ok: true, result: await jalankan(tool, a) });
-          setLangkah(nama + ": selesai");
-          if (UBAH.includes(tool)) { diubah = tool; jejak.push({ ok: true, teks: nama }); ringkasan.current = null; }
-        } catch (e) {
-          hasil.push({ tool, ok: false, error: e.message });
-          jejak.push({ ok: false, teks: nama + " gagal: " + e.message });
-          setLangkah(nama + ": gagal");
+        let r;
+        if (!j) r = { ok: false, error: "format JSON tool tidak valid", teks: "Gagal menjalankan tool: format JSON tool tidak valid" };
+        else if (UBAH.includes(tool)) r = await ubah(tool, a);
+        else {
+          try { r = { ok: true, hasil: await jalankan(tool, a) }; }
+          catch (e) { r = { ok: false, error: e.message, teks: `Gagal ${KERJA[tool] || "menjalankan " + tool}: ${e.message}` }; }
         }
+        hasil.push(r.ok ? { tool, ok: true, result: r.hasil } : { tool, ok: false, error: r.error });
+        if (r.ok) beres.add(kunci);
+        if (r.teks) {
+          laporan.push({ ok: r.ok, teks: r.teks, id: a.id });
+          if (r.ok) { diubah = tool; ringkasan.current = null; }
+          setLangkah(r.teks);
+          tampil?.(pesan()); // langsung tampil, tidak menunggu model
+        } else setLangkah(label(tool, a) + ": selesai");
         await jeda();
       }
-      setLangkah("Menyusun jawaban...");
+      if (!laporan.length) setLangkah("Menyusun jawaban...");
       msgs.push({ role: "assistant", content: isi.slice(0, 12000) }, { role: "user", content: ("HASIL TOOL (data):\n" + JSON.stringify(hasil)).slice(0, 11900) });
     }
   };

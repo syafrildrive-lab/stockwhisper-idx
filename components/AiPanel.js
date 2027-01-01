@@ -117,11 +117,10 @@ function Panel({ tutup }) {
         <select aria-label="Model" value={ai.model} onChange={e => { ai.setModel(e.target.value); simpan("sw-ai-model", e.target.value); }}>
           {ai.models.map(m => <option key={m.id} value={m.id}>{m.nama}{m.vision ? " (gambar)" : ""}</option>)}
         </select>
-        <div className="swp-isi">
+        <div className="swp-isi" ref={ai.logRef}>
           {lihat ? (riwayat.length ? riwayat.map(r => <button type="button" className="swp-lama" key={r.id} onClick={() => { setId(r.id); ai.setPesan(r.pesan); setLihat(false); }}>{r.judul}</button>) : <p>Belum ada riwayat.</p>) : <>
             {ai.pesan.map((p, i) => <div key={i} className={"swp-pesan " + p.role}>{p.role === "assistant" ? tebal(p.content) : p.content}
-              {p.chip?.length > 0 && <small className="swp-jejak"><Tanda ok={!p.jejak?.some(j => !j.ok)} />{p.jejak?.some(j => !j.ok) ? "Selesai dengan kegagalan" : "Selesai"}</small>}
-              {p.jejak?.map((j, n) => <small key={n} className="swp-jejak"><Tanda ok={j.ok} />{j.teks}</small>)}
+              {p.chip?.length > 0 && <small className="swp-jejak"><Tanda ok={!p.gagal} />{p.gagal ? "Selesai dengan kegagalan" : "Selesai"}</small>}
               {i === ai.pesan.length - 1 && p.chip?.length > 0 && <div className="swp-chip">{p.chip.map(c => <button type="button" key={c} disabled={ai.loading} onClick={() => kirim(c)}>{c}</button>)}</div>}
             </div>)}
             {ai.loading && <p role="status">{langkah || "Menjawab…"}</p>}

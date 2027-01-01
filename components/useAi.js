@@ -106,9 +106,12 @@ export default function useAi() {
         if (typeof j.message?.content !== "string") throw new Error("Jawaban model kosong.");
         return j.message.content;
       };
-      const isi = alur ? await alur(berikut, minta, gambar) : await minta(berikut, gambar);
+      // pasang atau ganti jawaban tepat sesudah pertanyaan ini; diabaikan kalau chat sudah diganti
+      const tanya = berikut[berikut.length - 1];
+      const tampil = (jawab) => setPesan((p) => (p.includes(tanya) ? [...p.slice(0, p.indexOf(tanya) + 1), jawab] : p));
+      const isi = alur ? await alur(berikut, minta, gambar, tampil) : await minta(berikut, gambar);
       if (isi == null) return;
-      setPesan((p) => [...p, typeof isi === "string" ? { role: "assistant", content: isi } : isi]);
+      tampil(typeof isi === "string" ? { role: "assistant", content: isi || "Model tidak memberi jawaban. Coba kirim lagi." } : isi);
     } catch (err) {
       setError(err.message || "Terjadi kesalahan.");
     } finally {
