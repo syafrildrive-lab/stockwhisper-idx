@@ -41,7 +41,7 @@ Aturan: id katalog dari searchIndicators; id aktif dan nama input dari daftar in
 Keadaan chart: ${r ? JSON.stringify(r) : "belum terbaca"}`;
 
 const label = (t, a) => ({ getState: "Membaca chart", searchIndicators: "Mencari indikator " + (a.q || ""), addIndicator: "Memasang " + (a.id || ""), setVisible: (a.visible ? "Menampilkan " : "Menyembunyikan ") + (a.id || ""), removeIndicator: "Menghapus " + (a.id || ""), setSettings: "Mengubah setelan " + (a.id || ""), getSource: "Membaca kode " + (a.id || "") }[t] || "Tool " + t);
-const POLA = /```sw-tool\s*([\s\S]*?)(?:```|$)/g;
+const POLA = /```(?:sw-tool|json)\s*([\s\S]*?)(?:```|$)/g;
 
 async function jalankan(tool, a) {
   if (!TOOL.includes(tool)) throw new Error("tool tidak dikenal");
