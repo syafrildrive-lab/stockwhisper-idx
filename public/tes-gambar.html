@@ -875,7 +875,7 @@ Object.entries({...pending}).forEach(([id,v])=>{
  else add(v.lib,{id,...v})});
 window.SW.indicators={add,count:LIB.length};
 window.SW.fav={isFav,toggleFav};
-window.LIBX={inst,pending,busy,add,create}; // dipakai riwayat undo/redo
+window.LIBX={inst,pending,busy,add,create,LIB,BY,DASAR}; // dipakai riwayat undo/redo
 })();
 </script>
 <style>
@@ -1403,34 +1403,34 @@ const sheetR=sheet;sheet=k=>{if(k=='fx'){$('sheet').innerHTML='';window.resetCar
 // jembatan untuk halaman induk: hanya membaca state dan memanggil fungsi menu yang sudah ada
 (()=>{
  const ada=id=>{if(!on[id])throw Error('Indikator tidak aktif: '+id)};
- const nama=id=>inst[id]?nameOf(id):id;
+ const nama=id=>window.LIBX.inst[id]?nameOf(id):id;
  const plot=id=>(on[id].data||[]).map((d,i)=>({plot:cfg[id].st?.[i]?.[0]??String(i),nilai:d?.length?d[d.length-1].value??null:null}));
  const belumPine=()=>{throw Error('Pine belum tersedia: file ini tidak punya penerjemah kode Pine')};
  const info=id=>JSON.parse(JSON.stringify({id,nama:nama(id),setting:cfg[id],visible:!on[id].off,pane:on[id].c?id:'utama',nilai:plot(id)}));
- const kunci=lib=>DASAR[lib]&&on[DASAR[lib]]?DASAR[lib]:Object.keys(on).find(i=>inst[i]&&(inst[i].lib===lib||(DASAR[lib]&&inst[i].base===DASAR[lib])));
+ const kunci=lib=>window.LIBX.DASAR[lib]&&on[window.LIBX.DASAR[lib]]?window.LIBX.DASAR[lib]:Object.keys(on).find(i=>window.LIBX.inst[i]&&(window.LIBX.inst[i].lib===lib||(window.LIBX.DASAR[lib]&&window.LIBX.inst[i].base===window.LIBX.DASAR[lib])));
  const api={
   searchIndicators(q){
    const s=String(q??'').trim().toLowerCase();if(!s)return[];
-   const skor=x=>{const n=x.name.toLowerCase(),d=(DASAR[x.id]||'').toLowerCase();return x.id===s||n===s||d===s?0:n.startsWith(s)?1:n.includes(s)||x.id.includes(s)?2:9};
-   return LIB.map(x=>[skor(x),x]).filter(v=>v[0]<9).sort((a,b)=>a[0]-b[0]).slice(0,20).map(([,x])=>({id:x.id,nama:x.name,kategori:x.cat}));
+   const skor=x=>{const n=x.name.toLowerCase(),d=(window.LIBX.DASAR[x.id]||'').toLowerCase();return x.id===s||n===s||d===s?0:n.startsWith(s)?1:n.includes(s)||x.id.includes(s)?2:9};
+   return window.LIBX.LIB.map(x=>[skor(x),x]).filter(v=>v[0]<9).sort((a,b)=>a[0]-b[0]).slice(0,20).map(([,x])=>({id:x.id,nama:x.name,kategori:x.cat}));
   },
   async addIndicator(id,setting){
-   if(!Object.hasOwn(BY,id))throw Error('Id tidak ada di katalog: '+id);
+   if(!Object.hasOwn(window.LIBX.BY,id))throw Error('Id tidak ada di katalog: '+id);
    const sudahAda=jumlah(id)>0;
    if(!sudahAda){
-    if(DASAR[id])addInd(DASAR[id]);
+    if(window.LIBX.DASAR[id])addInd(window.LIBX.DASAR[id]);
     else if(busy.has(id)){while(busy.has(id))await new Promise(r=>setTimeout(r,200))}
     else{Object.keys(pending).forEach(i=>pending[i].lib==id&&delete pending[i]);await add(id)}
    }
-   const k=kunci(id);if(!k)throw Error('Indikator gagal dimuat: '+BY[id].name);
+   const k=kunci(id);if(!k)throw Error('Indikator gagal dimuat: '+window.LIBX.BY[id].name);
    if(setting)api.setSettings(k,setting);
    return{...info(k),sudahAda};
   },
   getState:()=>JSON.parse(JSON.stringify({ticker,timeframe:tf,sumberHistoris:swData?.sumber??null,candles:hist.slice(-200),
    indicators:Object.keys(on).map(id=>({id,nama:nama(id),setting:cfg[id],visible:!on[id].off,pane:on[id].c?id:'utama',nilai:plot(id)}))})),
   async getSource(id){
-   const dasar=String(id).replace(/#\d+$/,''),x=inst[id];
-   const lib=x?(x.base?Object.keys(DASAR).find(k=>DASAR[k]===x.base):x.lib):ABID[dasar]||dasar;
+   const dasar=String(id).replace(/#\d+$/,''),x=window.LIBX.inst[id];
+   const lib=x?(x.base?Object.keys(window.LIBX.DASAR).find(k=>window.LIBX.DASAR[k]===x.base):x.lib):ABID[dasar]||dasar;
    const hasil=await getCode(lib);
    let deskripsi=null;
    try{const{aboutIndicator}=await import('lightweight-charts-indicators/about');deskripsi=aboutIndicator(lib)||null}catch(e){}
