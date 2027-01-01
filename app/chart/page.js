@@ -1,31 +1,39 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Icon from '../../components/Icon';
-import { STOCKS } from '../../lib/data';
+import { useEffect, useState } from 'react';
 
 export default function ChartPage() {
-  const [ticker, setTicker] = useState('BBCA');
-  useEffect(() => { try { localStorage.setItem('sw-ticker-aktif', ticker); } catch {} }, [ticker]);
-  const [tf, setTf] = useState('1H');
+  const [bawah, setBawah] = useState(76);
+
+  useEffect(() => {
+    // tinggi iframe berhenti tepat di atas navigasi bawah
+    const ukur = () => {
+      const t = document.querySelector('.toolbar');
+      if (t) setBawah(Math.round(window.innerHeight - t.getBoundingClientRect().top));
+    };
+    ukur();
+    window.addEventListener('resize', ukur);
+    // panel AI yang sudah ada masih membaca kunci lama: salin saat iframe mengganti ticker
+    const salin = () => {
+      try {
+        const t = localStorage.getItem('sw_active_ticker');
+        if (t) localStorage.setItem('sw-ticker-aktif', t);
+      } catch {}
+    };
+    salin();
+    window.addEventListener('storage', salin);
+    return () => {
+      window.removeEventListener('resize', ukur);
+      window.removeEventListener('storage', salin);
+    };
+  }, []);
 
   return (
-    <>
-      <header className="titlebar">
-        <h1>Grafik</h1>
-        <select className="field auto" aria-label="Pilih saham" value={ticker} onChange={e => setTicker(e.target.value)}>
-          {STOCKS.map(s => <option key={s.ticker}>{s.ticker}</option>)}
-        </select>
-      </header>
-      <div className="scroller chips">
-        {['1H', '1M', '1B', '3B', '1T'].map(x => (
-          <button key={x} aria-pressed={tf === x} onClick={() => setTf(x)}>{x}</button>
-        ))}
-      </div>
-      <div className="empty chart-area">
-        <Icon name="chart" size={40} />
-        Grafik {ticker} ({tf}) belum tersambung ke data
-      </div>
-    </>
+    <iframe
+      src="/tes-gambar.html"
+      title="Grafik StockWhisper"
+      allow="clipboard-write; web-share"
+      style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: `calc(100dvh - ${bawah}px)`, border: 0, zIndex: 5 }}
+    />
   );
 }

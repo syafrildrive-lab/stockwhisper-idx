@@ -63,7 +63,7 @@ text:['Text','Text',1,'M5 5h14M12 5v15'],eraser:['Eraser','Eraser',0,'M4 15L14 5
 const CATS={Cursor:T.cursor[3],Lines:diag,Channels:two,Fibonacci:T.fib[3],Position:T.long[3],Path:T.brush[3],Text:T.text[3],Measure:T.measure[3]};
 const MAG='M6 3v9a6 6 0 0012 0V3h-4v9a2 2 0 01-4 0V3zM6 7h4M14 7h4',LOCK='M5 11h14v10H5zM8 11V7a4 4 0 018 0v4',EYE='M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z'+n(12,12),BIN='M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let hist=[],ticker='BBCA',tf='1D',base=[],candles=[],list=[],tool='cursor',pts=[],cur=null,sel=null,drag=null,undo=[],redo=[],magnet=true,stay=true,hideAll=false;
+let hist=[],ticker=(()=>{try{const t=localStorage.getItem('sw_active_ticker');if(/^[A-Z]{4}$/.test(t))return t}catch(e){}return'BBCA'})(),tf='1D',base=[],candles=[],list=[],tool='cursor',pts=[],cur=null,sel=null,drag=null,undo=[],redo=[],magnet=true,stay=true,hideAll=false;
 let fav=load('sw-fav',['cursor','trend','fib','rect','measure']);
 const fmt=v=>Math.round(v).toLocaleString('id-ID');
 const chart=LightweightCharts.createChart($('ch'),{autoSize:true,layout:{background:{color:'#141518'},textColor:'#9b9ea6'},grid:{vertLines:{color:'#202126'},horzLines:{color:'#202126'}},crosshair:{mode:0},rightPriceScale:{borderColor:'#2c2c2c'},timeScale:{borderColor:'#2c2c2c',rightOffset:3,barSpacing:7}});
@@ -72,6 +72,7 @@ const ts=chart.timeScale();
 window.SW={chart,series,candles,setCandles};
 function setCandles(a){candles=SW.candles=a;series.setData(a);ts.applyOptions({rightOffset:3,barSpacing:Math.max(4,$('ch').clientWidth/(a.length+4))});ts.fitContent();legend(a.at(-1))}
 function init(){
+ try{localStorage.setItem('sw_active_ticker',ticker)}catch(e){}
  let s=[...ticker].reduce((a,c)=>a*31+c.charCodeAt(0),7)%2147483647,p=5000+s%2000;const r=()=>(s=s*16807%2147483647)/2147483647;
  base=[];for(let t=Date.UTC(2016,0,4)/1000;t<=Date.now()/1000;t+=86400){if([0,6].includes(new Date(t*1000).getUTCDay()))continue;const o=p,c=Math.max(500,o+(r()-.495)*130);base.push({time:t,open:Math.round(o),close:Math.round(c),high:Math.round(Math.max(o,c)+r()*50),low:Math.round(Math.min(o,c)-r()*50),volume:Math.round(r()*1e7)});p=c}
  window.simDay=(d,step)=>{let s=(d.time+step)%2147483646+1,p=d.open;const r=()=>(s=s*16807%2147483647)/2147483647,n=Math.round(420/step),amp=(d.high-d.low)/Math.sqrt(n),hiAt=Math.floor(r()*n),loAt=(hiAt+Math.ceil(n/2))%n,clamp=x=>Math.round(Math.max(d.low,Math.min(d.high,x)));
@@ -920,8 +921,8 @@ function setTab(isCode){
  tabs.forEach((b,i)=>b.classList.toggle('on',i===+isCode));
  body.hidden=isCode;code.hidden=!isCode;sec.classList.toggle('code',isCode);
 }
-const CDN='https://cdn.jsdelivr.net/gh/deepentropy/lightweight-charts-indicators@main/src/';
-const RAW='https://raw.githubusercontent.com/deepentropy/lightweight-charts-indicators/main/src/';
+const CDN='https://cdn.jsdelivr.net/gh/deepentropy/lightweight-charts-indicators@v0.30.0/src/';
+const RAW='https://raw.githubusercontent.com/deepentropy/lightweight-charts-indicators/v0.30.0/src/';
 const SRC_URL='https://cdn.jsdelivr.net/npm/lightweight-charts-indicators@0.30.0/sources/+esm';
 const codes={}; // hanya kode yang berhasil diambil, per id
 let srcFail=0;
@@ -1373,5 +1374,46 @@ if(sempit.matches){r.hidden=true;rBuka=false;ui()}rg.hidden=true;sisa()})();
 </style>
 <script>
 const sheetR=sheet;sheet=k=>{if(k=='fx'){$('sheet').innerHTML='';window.resetCari();tab='Bawaan'}sheetR(k)};
+</script>
+<script>
+// jembatan untuk halaman induk: hanya membaca state dan memanggil fungsi menu yang sudah ada
+(()=>{
+ const ada=id=>{if(!on[id])throw Error('Indikator tidak aktif: '+id)};
+ const nama=id=>inst[id]?nameOf(id):id;
+ const plot=id=>(on[id].data||[]).map((d,i)=>({plot:cfg[id].st?.[i]?.[0]??String(i),nilai:d?.length?d[d.length-1].value??null:null}));
+ const belumPine=()=>{throw Error('Pine belum tersedia: file ini tidak punya penerjemah kode Pine')};
+ const api={
+  getState:()=>JSON.parse(JSON.stringify({ticker,timeframe:tf,sumber:'simulasi',candles:candles.slice(-200),
+   indicators:Object.keys(on).map(id=>({id,nama:nama(id),setting:cfg[id],visible:!on[id].off,pane:on[id].c?id:'utama',nilai:plot(id)}))})),
+  async getSource(id){
+   const dasar=String(id).replace(/#\d+$/,''),x=inst[id];
+   const lib=x?(x.base?Object.keys(DASAR).find(k=>DASAR[k]===x.base):x.lib):ABID[dasar]||dasar;
+   const hasil=await getCode(lib);
+   let deskripsi=null;
+   try{const{aboutIndicator}=await import('lightweight-charts-indicators/about');deskripsi=aboutIndicator(lib)||null}catch(e){}
+   return{id,kode:typeof hasil==='string'?hasil:null,pesan:typeof hasil==='string'?null:hasil?.pesan||'Kode sumber tidak tersedia',deskripsi};
+  },
+  setVisible(id,v){ada(id);if(!!on[id].off===!!v)eyeInd(id);return !on[id].off},
+  removeIndicator(id){ada(id);delInd(id);if(on[id])throw Error('Indikator terkunci');return true},
+  setSettings(id,set){
+   ada(id);const c=cfg[id];if(c.lock)throw Error('Indikator terkunci');
+   if(set?.in)for(const[k,v]of Object.entries(set.in))if(k in c.in)c.in[k]=v;
+   if(Array.isArray(set?.st)&&set.st.length===c.st.length)c.st=set.st;
+   for(const k of['vis','hide','col'])if(set?.[k])c[k]={...c[k],...set[k]};
+   apply(id);persist();indLegend();return JSON.parse(JSON.stringify(c));
+  },
+  applyPine:belumPine,removePine:belumPine
+ };
+ window.__swChart=api;
+ addEventListener('message',async e=>{
+  const m=e.data;
+  if(e.origin!==location.origin||!e.source||m?.type!=='sw-chart-request')return;
+  const balas=x=>e.source.postMessage({type:'sw-chart-response',id:m.id,...x},location.origin);
+  try{
+   if(!Object.hasOwn(api,m.method))throw Error('Method tidak dikenal');
+   balas({ok:true,result:await api[m.method](...(Array.isArray(m.args)?m.args:[]))});
+  }catch(err){balas({ok:false,error:String(err?.message||err)})}
+ });
+})();
 </script>
 </body></html>
