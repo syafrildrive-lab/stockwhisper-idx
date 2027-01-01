@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { buatAlur, panggilChart, ringkas } from "./chartTool";
 import { usePathname } from "next/navigation";
 import useAi from "./useAi";
 
@@ -48,7 +49,14 @@ function Kartu({ k }) {
   </div>;
 }
 
-export default function AiPanel({ tutup }) {
+const tebal = t => t.split(/\*\*([^*\n]+?)\*\*/).map((x, i) => i % 2 ? <strong key={i}>{x}</strong> : x);
+const Tanda = ({ ok }) => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d={ok ? "M4 12l5 5L20 6" : "M6 6l12 12M18 6L6 18"} /></svg>;
+
+export default function AiPanel(props) {
+  return process.env.NEXT_PUBLIC_AI_PANEL === "1" ? <Panel {...props} /> : null;
+}
+
+function Panel({ tutup }) {
   const path = usePathname() || "/";
   const ai = useAi();
   const [konteks, chips] = HALAMAN[path.startsWith("/saham/") ? "/saham" : path] || HALAMAN["/"];
@@ -61,6 +69,10 @@ export default function AiPanel({ tutup }) {
   const [kartu, setKartu] = useState(null);
   const [scanning, setScanning] = useState(false);
   const [gagal, setGagal] = useState("");
+  const [langkah, setLangkah] = useState("");
+  const ringkasan = useRef(null);
+  useEffect(() => { if (path === "/chart") panggilChart("getState").then(s => { ringkasan.current = ringkas(s); }).catch(() => {}); }, [path]);
+  useEffect(() => { if (!ai.loading) setLangkah(""); }, [ai.loading]);
 
   useEffect(() => { const t = setInterval(() => setUrut(u => u + 1), 3500); return () => clearInterval(t); }, []);
   useEffect(() => { const m = baca("sw-ai-model", ""); if (ai.models.some(x => x.id === m)) ai.setModel(m); }, [ai.models]);
@@ -72,7 +84,7 @@ export default function AiPanel({ tutup }) {
   const konteksTeks = t => ticker ? `[${konteks}, saham ${ticker}] ${t}` : t;
   function kirim(t) {
     if (!t.trim() || ai.loading) return;
-    ai.kirim(null, konteksTeks(t), gambar); ai.setInput(""); setGambar("");
+    ai.kirim(null, konteksTeks(t), gambar, path === "/chart" ? buatAlur(ringkasan, setLangkah) : undefined); ai.setInput(""); setGambar("");
   }
   async function scanAi() {
     if (!ticker && !gambar) { setGagal("Upload screenshot, atau buka halaman saham/chart dulu."); return; }
@@ -107,8 +119,12 @@ export default function AiPanel({ tutup }) {
         </select>
         <div className="swp-isi">
           {lihat ? (riwayat.length ? riwayat.map(r => <button type="button" className="swp-lama" key={r.id} onClick={() => { setId(r.id); ai.setPesan(r.pesan); setLihat(false); }}>{r.judul}</button>) : <p>Belum ada riwayat.</p>) : <>
-            {ai.pesan.map((p, i) => <div key={i} className={"swp-pesan " + p.role}>{p.content}</div>)}
-            {ai.loading && <p>Menjawab…</p>}
+            {ai.pesan.map((p, i) => <div key={i} className={"swp-pesan " + p.role}>{p.role === "assistant" ? tebal(p.content) : p.content}
+              {p.chip?.length > 0 && <small className="swp-jejak"><Tanda ok={!p.jejak?.some(j => !j.ok)} />{p.jejak?.some(j => !j.ok) ? "Selesai dengan kegagalan" : "Selesai"}</small>}
+              {p.jejak?.map((j, n) => <small key={n} className="swp-jejak"><Tanda ok={j.ok} />{j.teks}</small>)}
+              {i === ai.pesan.length - 1 && p.chip?.length > 0 && <div className="swp-chip">{p.chip.map(c => <button type="button" key={c} disabled={ai.loading} onClick={() => kirim(c)}>{c}</button>)}</div>}
+            </div>)}
+            {ai.loading && <p role="status">{langkah || "Menjawab…"}</p>}
             {scanning && <p>Memindai…</p>}
             {kartu && <Kartu k={kartu} />}
             {(ai.error || gagal) && <p>{ai.error || gagal}</p>}
@@ -144,6 +160,7 @@ const CSS = `
 .swp .swp-lama{display:block;width:100%;text-align:left;margin:4px 0}
 .swp-pin{display:flex;flex-wrap:wrap;gap:8px}
 .swp-kartu{border:1px solid var(--primary,#3b82f6);border-radius:12px;padding:10px;margin:6px 0;line-height:1.5}
+.swp-jejak{display:flex;align-items:center;gap:4px;opacity:.75;margin-top:4px}
 .swp-b{margin:8px 0;white-space:pre-wrap}.swp-b>b{display:block;color:var(--primary,#3b82f6)}
 @keyframes swp-naik{from{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){.swp{animation:none}}

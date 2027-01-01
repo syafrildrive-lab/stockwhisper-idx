@@ -71,7 +71,7 @@ export default function useAi() {
     }
   }
 
-  async function kirim(e, teksLain, gambar) {
+  async function kirim(e, teksLain, gambar, alur) {
     e?.preventDefault();
     const teks = (teksLain ?? input).trim();
     if (!teks || loading) return;
@@ -85,20 +85,26 @@ export default function useAi() {
     setLoading(true);
     setError("");
     try {
-      const r = await fetch("/api/ai/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model, messages: berikut, image: gambar || undefined }),
-      });
-      const j = await r.json().catch(() => ({}));
-      if (r.status === 401) {
-        setPesan([]);
-        setStatus("kunci");
-        setUnlockError("Sesi berakhir. Masukkan PIN lagi.");
-        return;
-      }
-      if (!r.ok) throw new Error(j.error || "Gagal mendapatkan jawaban.");
-      setPesan((p) => [...p, { role: "assistant", content: j.message.content }]);
+      // satu permintaan ke route chat; null berarti sesi habis
+      const minta = async (messages, image) => {
+        const r = await fetch("/api/ai/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model, messages, image: image || undefined }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (r.status === 401) {
+          setPesan([]);
+          setStatus("kunci");
+          setUnlockError("Sesi berakhir. Masukkan PIN lagi.");
+          return null;
+        }
+        if (!r.ok) throw new Error(j.error || "Gagal mendapatkan jawaban.");
+        return j.message.content;
+      };
+      const isi = alur ? await alur(berikut, minta, gambar) : await minta(berikut, gambar);
+      if (isi == null) return;
+      setPesan((p) => [...p, typeof isi === "string" ? { role: "assistant", content: isi } : isi]);
     } catch (err) {
       setError(err.message || "Terjadi kesalahan.");
     } finally {
