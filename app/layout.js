@@ -1,5 +1,6 @@
 import './globals.css';
 import Nav from '../components/Nav';
+import FloatingMenu from '../components/FloatingMenu';
 
 export const metadata = { title: 'StockWhisper', description: 'Screener saham IDX' };
 export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' };
@@ -23,6 +24,7 @@ export default function RootLayout({ children }) {
       <body>
         <main>{children}</main>
         <Nav />
+        <FloatingMenu />
       </body>
     </html>
   );
