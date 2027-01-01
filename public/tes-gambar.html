@@ -772,7 +772,7 @@ function create(id){
   for(let i=0;i<n;i++){const p=x.plots?.[i]||{},h=x.base?x.base=='MACD'&&i==2:/histogram|columns/.test(p.style),dots=/circles|cross/.test(p.style);
    o.hist[i]=h;o.s=o.s||[];o.s.push(h?host.addHistogramSeries(quiet):host.addLineSeries(dots?{...quiet,lineVisible:false,pointMarkersVisible:true}:quiet))}
   o.s=o.s||[];layout();run(id);return true
- }catch(e){o.s=o.s||[];drop(id);M.toast(`${x.title}: ${esc(e.message)}`);return false}}
+ }catch(e){if(BY[x.lib])BY[x.lib].galat=e.message;o.s=o.s||[];drop(id);M.toast(`${x.title}: ${esc(e.message)}`);return false}}
 function detach(id,o){if(o.prim&&!o.c)o.host.detachPrimitive(o.prim);o.prim=null;delete on[id];paintBars();tables();marksMain()}
 function drop(id){const o=on[id];if(o.c){o.c.remove();o.el.remove()}else o.s.forEach(s=>chart.removeSeries(s));detach(id,o);layout()}
 
@@ -786,7 +786,7 @@ async function add(libId,restore){
   inst[id]={seq:restore?.seq||Date.now(),lib:libId,g:x.g,mod:m,defs,plots,hl:m.hlineConfig||[],title:m.metadata?.shortTitle||x.name,pane:!(m.metadata?.overlay??m.metadata?.metadata?.overlay??true)};
   delete pending[id];
   if(create(id)&&restore?.off)eyeInd(id)
- }catch(e){M.toast(`${esc(x.name)} gagal dimuat`);console.error(x.id,e)}
+ }catch(e){x.galat=e.message;M.toast(`${esc(x.name)} gagal dimuat`);console.error(x.id,e)}
  busy.delete(libId);indLegend();ui()}
 function copyBuilt(k){const id=uid(k),c=copy(cfg[k]),used=Object.keys(on).filter(i=>i==k||inst[i]?.base==k).map(i=>cfg[i].in.Length);
  if(c.in.Length)c.in.Length=used.includes(50)?Math.max(...used)*2:50;
@@ -875,7 +875,7 @@ Object.entries({...pending}).forEach(([id,v])=>{
  else add(v.lib,{id,...v})});
 window.SW.indicators={add,count:LIB.length};
 window.SW.fav={isFav,toggleFav};
-window.LIBX={inst,pending,busy,add,create,LIB,BY,DASAR}; // dipakai riwayat undo/redo
+window.LIBX={inst,pending,busy,add,create,LIB,BY,DASAR,nameOf}; // dipakai riwayat undo/redo dan jembatan AI
 })();
 </script>
 <style>
@@ -1097,6 +1097,7 @@ const down=t=>y0!==null&&t.clientY>y0&&(code.hidden||t.clientY-y0>Math.abs(t.cli
 sec.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=(code.hidden?body:pre).scrollTop<=0?t.clientY:null},{passive:true});
 sec.addEventListener('touchmove',e=>{if(down(e.touches[0])&&e.cancelable)e.preventDefault()},{passive:false});
 sec.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(down(t)&&t.clientY-y0>60)closePanel();y0=null});
+Object.assign(window.LIBX,{ABID,getCode}); // dipakai jembatan AI
 })();
 </script>
 <style>
@@ -1403,43 +1404,50 @@ const sheetR=sheet;sheet=k=>{if(k=='fx'){$('sheet').innerHTML='';window.resetCar
 // jembatan untuk halaman induk: hanya membaca state dan memanggil fungsi menu yang sudah ada
 (()=>{
  const ada=id=>{if(!on[id])throw Error('Indikator tidak aktif: '+id)};
- const nama=id=>window.LIBX.inst[id]?nameOf(id):id;
+ const nama=id=>window.LIBX.inst[id]?window.LIBX.nameOf(id):id;
  const plot=id=>(on[id].data||[]).map((d,i)=>({plot:cfg[id].st?.[i]?.[0]??String(i),nilai:d?.length?d[d.length-1].value??null:null}));
  const belumPine=()=>{throw Error('Pine belum tersedia: file ini tidak punya penerjemah kode Pine')};
  const info=id=>JSON.parse(JSON.stringify({id,nama:nama(id),setting:cfg[id],visible:!on[id].off,pane:on[id].c?id:'utama',nilai:plot(id)}));
  const kunci=lib=>window.LIBX.DASAR[lib]&&on[window.LIBX.DASAR[lib]]?window.LIBX.DASAR[lib]:Object.keys(on).find(i=>window.LIBX.inst[i]&&(window.LIBX.inst[i].lib===lib||(window.LIBX.DASAR[lib]&&window.LIBX.inst[i].base===window.LIBX.DASAR[lib])));
+ const aktif=id=>{if(on[id])return id;const c=String(id??'').toLowerCase(),k=Object.hasOwn(window.LIBX.BY,c)?kunci(c):null;if(k)return k;ada(id)};
+ const tunggu=async(selesai,pesan)=>{const habis=Date.now()+12000;while(!selesai()){if(Date.now()>habis)throw Error(pesan);await new Promise(r=>setTimeout(r,200))}};
  const api={
   searchIndicators(q){
    const s=String(q??'').trim().toLowerCase();if(!s)return[];
-   const skor=x=>{const n=x.name.toLowerCase(),d=(window.LIBX.DASAR[x.id]||'').toLowerCase();return x.id===s||n===s||d===s?0:n.startsWith(s)?1:n.includes(s)||x.id.includes(s)?2:9};
+   const skor=x=>{const n=x.name.toLowerCase(),d=(window.LIBX.DASAR[x.id]||'').toLowerCase();return d===s||x.id===s||(d&&n===s)?0:n===s?1:n.startsWith(s)?2:n.includes(s)||x.id.includes(s)||d.includes(s)?3:9};
    return window.LIBX.LIB.map(x=>[skor(x),x]).filter(v=>v[0]<9).sort((a,b)=>a[0]-b[0]).slice(0,20).map(([,x])=>({id:x.id,nama:x.name,kategori:x.cat}));
   },
   async addIndicator(id,setting){
-   if(!Object.hasOwn(window.LIBX.BY,id))throw Error('Id tidak ada di katalog: '+id);
-   const sudahAda=jumlah(id)>0;
+   const{BY,DASAR,pending,busy,add}=window.LIBX;
+   id=String(id??'').toLowerCase();
+   if(!Object.hasOwn(BY,id))throw Error('Id tidak ada di katalog: '+id);
+   await tunggu(()=>candles.length,'Data harga belum termuat');
+   const sudahAda=!!kunci(id);
    if(!sudahAda){
-    if(window.LIBX.DASAR[id])addInd(window.LIBX.DASAR[id]);
-    else if(busy.has(id)){while(busy.has(id))await new Promise(r=>setTimeout(r,200))}
+    delete BY[id].galat;
+    if(DASAR[id])addInd(DASAR[id]);
+    else if(busy.has(id))await tunggu(()=>!busy.has(id),'Indikator terlalu lama dimuat: '+BY[id].name);
     else{Object.keys(pending).forEach(i=>pending[i].lib==id&&delete pending[i]);await add(id)}
    }
-   const k=kunci(id);if(!k)throw Error('Indikator gagal dimuat: '+window.LIBX.BY[id].name);
+   const k=kunci(id);if(!k)throw Error('Indikator gagal dimuat: '+BY[id].name+(BY[id].galat?' ('+BY[id].galat+')':''));
    if(setting)api.setSettings(k,setting);
    return{...info(k),sudahAda};
   },
   getState:()=>JSON.parse(JSON.stringify({ticker,timeframe:tf,sumberHistoris:swData?.sumber??null,candles:hist.slice(-200),
    indicators:Object.keys(on).map(id=>({id,nama:nama(id),setting:cfg[id],visible:!on[id].off,pane:on[id].c?id:'utama',nilai:plot(id)}))})),
   async getSource(id){
-   const dasar=String(id).replace(/#\d+$/,''),x=window.LIBX.inst[id];
+   if(on[String(id).toUpperCase()])id=String(id).toUpperCase();
+   const{ABID,getCode}=window.LIBX,dasar=String(id).replace(/#\d+$/,''),x=window.LIBX.inst[id];
    const lib=x?(x.base?Object.keys(window.LIBX.DASAR).find(k=>window.LIBX.DASAR[k]===x.base):x.lib):ABID[dasar]||dasar;
    const hasil=await getCode(lib);
    let deskripsi=null;
    try{const{aboutIndicator}=await import('lightweight-charts-indicators/about');deskripsi=aboutIndicator(lib)||null}catch(e){}
    return{id,kode:typeof hasil==='string'?hasil:null,pesan:typeof hasil==='string'?null:hasil?.pesan||'Kode sumber tidak tersedia',deskripsi};
   },
-  setVisible(id,v){ada(id);if(!!on[id].off===!!v)eyeInd(id);return !on[id].off},
-  removeIndicator(id){ada(id);delInd(id);if(on[id])throw Error('Indikator terkunci');return true},
+  setVisible(id,v){id=aktif(id);if(!!on[id].off===!!v)eyeInd(id);return !on[id].off},
+  removeIndicator(id){id=aktif(id);delInd(id);if(on[id])throw Error('Indikator terkunci');return true},
   setSettings(id,set){
-   ada(id);const c=cfg[id];if(c.lock)throw Error('Indikator terkunci');
+   id=aktif(id);const c=cfg[id];if(c.lock)throw Error('Indikator terkunci');
    if(set?.in)for(const[k,v]of Object.entries(set.in))if(k in c.in)c.in[k]=v;
    if(Array.isArray(set?.st)&&set.st.length===c.st.length)c.st=set.st;
    for(const k of['vis','hide','col'])if(set?.[k])c[k]={...c[k],...set[k]};

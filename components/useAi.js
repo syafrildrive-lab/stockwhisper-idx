@@ -91,6 +91,9 @@ export default function useAi() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ model, messages, image: image || undefined }),
+          signal: AbortSignal.timeout?.(120000),
+        }).catch((x) => {
+          throw new Error(x.name === "TimeoutError" ? "Model tidak membalas dalam 120 detik." : "Gagal menghubungi server. Coba lagi.");
         });
         const j = await r.json().catch(() => ({}));
         if (r.status === 401) {
@@ -100,6 +103,7 @@ export default function useAi() {
           return null;
         }
         if (!r.ok) throw new Error(j.error || "Gagal mendapatkan jawaban.");
+        if (typeof j.message?.content !== "string") throw new Error("Jawaban model kosong.");
         return j.message.content;
       };
       const isi = alur ? await alur(berikut, minta, gambar) : await minta(berikut, gambar);
