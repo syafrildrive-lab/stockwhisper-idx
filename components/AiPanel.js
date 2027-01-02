@@ -175,7 +175,7 @@ function Panel({ tutup }) {
           <label>Upload screenshot<input type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; if (f) keBase64(f, setGambar); e.target.value = ""; setMenu(""); }} /></label>
           <button type="button" disabled={scanning} onClick={() => { setMenu(""); setLihat(false); scanAi(); }}>Scan AI{ticker ? " " + ticker : ""}</button>
         </div>}
-        <div className={"swp-bingkai" + (ai.loading ? " mikir" : "")}>
+        <div className={"swp-bingkai" + (window.CSS?.registerProperty ? " putar" : "") + (ai.loading ? " mikir" : "")}>
           <form className="swp-kotak" onSubmit={e => { e.preventDefault(); kirim(ai.input); }}>
             <div className="swp-aksen" />
             <input value={ai.input} onChange={e => ai.setInput(e.target.value)} placeholder="Ajukan pertanyaan lanjutan..." aria-label="Tulis pertanyaan" />
@@ -235,13 +235,16 @@ const CSS = `
 .swp-status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--a)}
 .swp-status .swp-logo{width:16px;height:16px}.swp-status>span:last-child{animation:swp-denyut 1.6s ease-in-out infinite}
 .swp-gambar{display:flex;align-items:center;gap:8px}.swp-gambar img{height:56px;border-radius:8px}
-.swp-bingkai{position:relative;isolation:isolate;overflow:hidden;padding:1px;border-radius:16px}
-.swp-bingkai.mikir::before{content:"";position:absolute;width:200%;padding-top:200%;left:-50%;top:50%;margin-top:-100%;background:conic-gradient(from 0deg,transparent 0deg,#2563eb 70deg,#22d3ee 140deg,transparent 200deg,transparent 360deg);animation:swp-putar 2.5s linear infinite}
-.swp-kotak{position:relative;z-index:1;margin:0;background:#1a1b1f;border-radius:15px;overflow:hidden;box-shadow:0 0 0 1px var(--g)}
+@property --sw-sudut{syntax:"<angle>";initial-value:0deg;inherits:false}
+.swp-bingkai{position:relative;isolation:isolate;padding:1px;border-radius:16px}
+.swp-bingkai::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;padding:1.5px;pointer-events:none;background:linear-gradient(90deg,#2563eb,#22d3ee,#8b5cf6);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.swp-bingkai.putar::before{background:conic-gradient(from var(--sw-sudut,0deg),transparent 0deg,#2563eb 50deg,#22d3ee 85deg,transparent 130deg,transparent 215deg,#8b5cf6 265deg,transparent 315deg);animation:sw-muter 4s linear infinite}
+.swp-bingkai.putar.mikir::before{animation-duration:1.2s}
+@keyframes sw-muter{to{--sw-sudut:360deg}}
+.swp-kotak{position:relative;z-index:1;margin:0;background:#1a1b1f;border-radius:15px;overflow:hidden}
 .swp-aksen{height:2px;background:linear-gradient(90deg,transparent,rgba(59,130,246,.85) 30%,#06b6d4,rgba(59,130,246,.85) 70%,transparent)}
 .swp .swp-kotak input{width:100%;border:0;outline:0;padding:0 12px;min-height:44px}
-.swp-kotak:has(input:focus){box-shadow:0 0 0 1px #3b82f6}
-.swp-bingkai.mikir>.swp-kotak{box-shadow:none}
+
 .swp-alat{display:flex;align-items:center;gap:6px;padding:0 10px 10px}
 .swp .swp-model{display:flex;align-items:center;gap:4px;min-width:0;border:0;min-height:32px;padding:0 8px;font-size:12px;color:var(--a)}
 .swp-model span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -264,5 +267,5 @@ const CSS = `
 @keyframes swp-putar{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @keyframes swp-denyut{0%,100%{opacity:.55}50%{opacity:1}}
 @keyframes swp-naik{from{transform:translateY(100%)}}
-@media(prefers-reduced-motion:reduce){.swp *{animation:none!important}.swp-bingkai.mikir::before{animation:none;background:linear-gradient(90deg,#2563eb,#22d3ee)}}
+@media(prefers-reduced-motion:reduce){.swp *{animation:none!important}.swp-bingkai.putar::before{animation:none;background:linear-gradient(90deg,#2563eb,#22d3ee,#8b5cf6)}}
 `;

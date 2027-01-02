@@ -650,8 +650,9 @@ async function mod(x){ // kode satu indikator, di-cache
 
 // marker indikator digabung dengan marker bawaan chart
 let own=[];const sm=series.setMarkers.bind(series);
-const marksMain=()=>sm([...own,...Object.keys(inst).filter(id=>on[id]&&!on[id].c&&live(id,'mark')).flatMap(id=>on[id].mk||[])].sort((a,b)=>a.time-b.time));
+const marksMain=()=>sm([...own,...(window.aiMarkers||[]),...Object.keys(inst).filter(id=>on[id]&&!on[id].c&&live(id,'mark')).flatMap(id=>on[id].mk||[])].sort((a,b)=>a.time-b.time));
 series.setMarkers=a=>{own=a||[];marksMain()};
+window.swMarks=marksMain;
 
 // ===== lapisan gambar: arsiran, garis, kotak, label, tabel, warna candle =====
 const LIM={line:300,box:200,label:100,poly:30},PART={hl:'Garis level',fill:'Arsiran',line:'Garis',box:'Kotak',label:'Label',table:'Tabel',bar:'Warna candle',bg:'Latar',candle:'Candle indikator',mark:'Tanda'};
@@ -1171,6 +1172,7 @@ function look(){const x=isAlt();
 function make(){if(alt)chart.removeSeries(alt);const o={priceFormat:{type:'custom',minMove:1,formatter:fmt},lineWidth:2};
  alt=!isAlt()?null:type=='bar'?chart.addBarSeries({priceFormat:o.priceFormat,thinBars:false}):type=='line'?chart.addLineSeries({...o,color:'#2f80ff'}):type=='area'?chart.addAreaSeries({...o,lineColor:'#2f80ff',topColor:'#2f80ff55',bottomColor:'#2f80ff05'}):chart.addBaselineSeries({...o,topLineColor:'#089981',topFillColor1:'#08998130',topFillColor2:'#08998110',bottomLineColor:'#f23645',bottomFillColor1:'#f2364510',bottomFillColor2:'#f2364530'})}
 function setType(k){type=k;put('sw-type',k);const r=ts.getVisibleLogicalRange();make();paint();series.setData(src);r&&ts.setVisibleLogicalRange(r);bt.ty.innerHTML=ic(TY[k][1])}
+window.swSetType=setType;
 const p0=paint;paint=m=>{p0(m);look();charts();if(type=='hollow')series.setData(src)};
 const a0=apply;apply=k=>{a0(k);charts()};
 const l0=layout;layout=()=>{l0();charts()};
@@ -1476,17 +1478,21 @@ const sheetR=sheet;sheet=k=>{if(k=='fx'){$('sheet').innerHTML='';window.resetCar
  const w=$('wrap'),cv=document.createElement('canvas'),x=cv.getContext('2d'),tombol=document.createElement('button');
  cv.id='zona';w.insertBefore(cv,$('cv'));
  tombol.id='hz';tombol.type='button';tombol.textContent='Hapus gambar AI';tombol.hidden=true;w.appendChild(tombol);
- let data=null,kunci='',lalu='',jalan=false;
+ let data=null,kunci='',lalu='',jalan=false,garis=[],tanda=[];
+ const ada=()=>!!data||garis.length>0||tanda.length>0,WARNA={merah:'#f23645',hijau:'#089981',biru:'#4a8cff',kuning:'#f5b942'};
+ const buangGaris=()=>{garis.forEach(g=>series.removePriceLine(g));garis=[]},pasangTanda=a=>{tanda=a;window.aiMarkers=a;window.swMarks?.()};
  const kini=()=>ticker+'|'+tf,merah=t=>t==='resistance'||t==='supply';
- const hapus=()=>{data=null;lalu='';tombol.hidden=true;x.clearRect(0,0,cv.width,cv.height);return true};
+ const bersihZona=()=>{data=null;lalu='';x.clearRect(0,0,cv.width,cv.height)};
+ const hapus=()=>{bersihZona();buangGaris();if(tanda.length)pasangTanda([]);tombol.hidden=true;return true};
  tombol.onclick=hapus;
  const waktu=t=>typeof t==='number'?(t>1e11?t/1000:t):Date.parse(String(t).replace(' ','T')+(String(t).length>10?':00Z':'T00:00:00Z'))/1000;
  const posisiX=t=>{const n=waktu(t);if(!candles.length||!(n>=candles[0].time))return null;let c=candles[0];for(const k of candles){if(k.time>n)break;c=k}return ts.timeToCoordinate(c.time)};
  // dicek tiap frame: zoom, geser (termasuk skala harga) dan resize ikut terbaca
  function bingkai(){
-  if(data&&kini()!==kunci)hapus();
-  if(!data){jalan=false;return}
+  if(ada()&&kini()!==kunci)hapus();
+  if(!ada()){jalan=false;return}
   requestAnimationFrame(bingkai);
+  if(!data)return;
   const W=w.clientWidth,H=w.clientHeight,d=devicePixelRatio||1,kanan=W-chart.priceScale('right').width(),bawah=H-ts.height(),Y=p=>series.priceToCoordinate(p);
   const z=data.zones.map(v=>[Y(v.top),Y(v.bottom)]),l=data.lines.map(v=>Y(v.price)),t=data.labels.map(v=>[posisiX(v.time),Y(v.price)]);
   const tanda=JSON.stringify([W,H,d,kanan,bawah,z,l,t]);if(tanda===lalu)return;lalu=tanda;
@@ -1497,7 +1503,43 @@ const sheetR=sheet;sheet=k=>{if(k=='fx'){$('sheet').innerHTML='';window.resetCar
    const teks=(v.label+' '+fmt(v.price)).trim();x.fillStyle='#8ab4f8';x.fillText(teks,kanan-x.measureText(teks).width-6,l[i]-4)});
   data.labels.forEach((v,i)=>{const[a,b]=t[i];if(a==null||b==null)return;x.fillStyle='#f4f4f5';x.fillText(v.text,a-x.measureText(v.text).width/2,b-6)});
  }
+ // dipanggil sesudah ada gambar baru: catat chart-nya, tampilkan tombol, jalankan pemantau
+ const siap=()=>{if(!hist.length)throw Error('Data harga belum termuat')};
+ const mulai=()=>{kunci=kini();lalu='';tombol.hidden=false;if(!jalan){jalan=true;bingkai()}};
+ const ganti=()=>{if(ada()&&kini()!==kunci)hapus()};
+ const daftar=v=>Array.isArray(v)?v.filter(Boolean):[];
  Object.assign(window.__swChart,{
+  aturRange(a){
+   siap();const n=candles.length,hari=+a?.hari,jumlah=+a?.candle_terakhir;let dari;
+   if(hari>0){const batas=candles[n-1].time-hari*86400;dari=candles.findIndex(c=>c.time>batas)}
+   else if(jumlah>0)dari=n-Math.round(jumlah);
+   else throw Error('Isi hari atau candle_terakhir dengan angka di atas 0');
+   dari=Math.max(0,Math.min(n-2,dari));ts.setVisibleLogicalRange({from:dari-.5,to:n-.5});return{candle:n-dari};
+  },
+  tandaiGaris(a){
+   siap();const akhir=hist.at(-1).close;
+   const sah=daftar(a?.garis).filter(g=>+g.harga>0&&Math.abs(g.harga/akhir-1)<=.5).slice(0,6);
+   if(!sah.length)throw Error('Tidak ada harga yang masuk akal (maksimal beda 50% dari harga terakhir)');
+   ganti();buangGaris();
+   garis=sah.map(g=>series.createPriceLine({price:+g.harga,title:String(g.label??'').slice(0,24),color:WARNA[g.warna]||WARNA.biru,lineWidth:1,lineStyle:2,axisLabelVisible:true}));
+   mulai();return{garis:garis.length};
+  },
+  tandaiLabel(a){
+   siap();const n=candles.length,sah=daftar(a?.label).filter(l=>String(l.teks??'').trim()&&Number.isFinite(+l.candle_dari_akhir)).slice(0,8);
+   if(!sah.length)throw Error('Tidak ada label yang valid');
+   ganti();
+   pasangTanda(sah.map(l=>{const i=n-1-Math.max(0,Math.min(n-1,Math.round(+l.candle_dari_akhir))),atas=l.posisi!=='bawah';
+    return{time:candles[i].time,position:atas?'aboveBar':'belowBar',shape:atas?'arrowDown':'arrowUp',color:WARNA[l.warna]||WARNA.biru,text:String(l.teks).slice(0,18)}}));
+   mulai();return{label:tanda.length};
+  },
+  gantiTampilan(a){
+   siap();const diterapkan=[],dilewati=[];
+   if(a?.candle){const k={normal:'candle',heikin:'ha'}[a.candle];if(k&&window.swSetType){swSetType(k);diterapkan.push('candle '+a.candle)}else dilewati.push('candle '+a.candle)}
+   if(a?.timeframe){const v=String(a.timeframe).toUpperCase();if(['1D','1W','1M','3M','6M','1Y'].includes(v)){setTf(v);diterapkan.push('timeframe '+v)}else dilewati.push('timeframe '+a.timeframe+' (belum didukung)')}
+   if(a?.skala)dilewati.push('skala '+a.skala+' (fungsi ganti skala tidak ada di chart)');
+   if(!diterapkan.length)throw Error(dilewati.join(', ')||'Tidak ada yang diminta');
+   return{diterapkan,dilewati};
+  },
   tandaiZona(m){
    if(!hist.length)throw Error('Data harga belum termuat');
    const min=Math.min(...hist.map(c=>c.low))*.5,maks=Math.max(...hist.map(c=>c.high))*1.5;
@@ -1507,11 +1549,11 @@ const sheetR=sheet;sheet=k=>{if(k=='fx'){$('sheet').innerHTML='';window.resetCar
    const lines=arr(m?.lines).filter(v=>sah(v.price)).slice(0,6).map(v=>({price:+v.price,label:teks(v.label),style:v.style==='dashed'?'dashed':'solid'}));
    const labels=arr(m?.labels).filter(v=>sah(v.price)&&Number.isFinite(waktu(v.time))).slice(0,8).map(v=>({text:teks(v.text),price:+v.price,time:v.time}));
    if(!zones.length&&!lines.length&&!labels.length)throw Error('Tidak ada zona, garis, atau label yang sesuai rentang harga chart');
-   data={zones,lines,labels};kunci=kini();lalu='';tombol.hidden=false;if(!jalan){jalan=true;bingkai()}
+   ganti();data={zones,lines,labels};mulai();
    return{zona:zones.length,garis:lines.length,label:labels.length};
   },
   hapusZona:hapus,
-  adaZona:()=>!!data&&kini()===kunci
+  adaZona:()=>ada()&&kini()===kunci
  });
 })();
 </script>
