@@ -76,6 +76,7 @@ function Panel({ tutup }) {
   const [menu, setMenu] = useState("");
   const [tool, setTool] = useState([]);
   const [grafik, setGrafik] = useState(null);
+  const [adaZona, setAdaZona] = useState(false);
   const [gambar, setGambar] = useState("");
   const [riwayat, setRiwayat] = useState(() => baca("sw-ai-riwayat", []));
   const [id, setId] = useState(() => Date.now());
@@ -87,6 +88,7 @@ function Panel({ tutup }) {
   const ringkasan = useRef(null);
   useEffect(() => { if (path === "/chart") panggilChart("getState").then(s => { ringkasan.current = ringkas(s); setGrafik(ringkasan.current); }).catch(() => {}); }, [path]);
   useEffect(() => { if (!ai.loading) { setLangkah(""); setTool([]); } }, [ai.loading]);
+  useEffect(() => { if (!ai.loading) panggilChart("adaZona").then(setAdaZona, () => setAdaZona(false)); }, [ai.loading]);
   useEffect(() => { const el = ai.logRef.current; if (el) el.scrollTop = el.scrollHeight; }, [tool, kartu, scanning]);
 
   useEffect(() => { const m = baca("sw-ai-model", ""); if (ai.models.some(x => x.id === m)) ai.setModel(m); }, [ai.models]);
@@ -162,6 +164,10 @@ function Panel({ tutup }) {
       </div>
 
       {buka && <div className="swp-bawah">
+        {adaZona && <div className="swp-chip">
+          <button type="button" onClick={tutup}>Lihat di chart</button>
+          <button type="button" onClick={() => panggilChart("hapusZona").then(() => setAdaZona(false), e => setGagal(e.message))}>Hapus gambar AI</button>
+        </div>}
         <div className="swp-chip">{saran.map(c => <button type="button" key={c} disabled={ai.loading} onClick={() => kirim(c)}>{c}</button>)}</div>
         {ai.loading && <div className="swp-status" role="status"><span className="swp-logo"><Ikon d={I.s} s={10} /></span><span>{langkah || "Berpikir..."}</span></div>}
         {gambar && <div className="swp-gambar"><img src={gambar} alt="Pratinjau screenshot" /><button type="button" onClick={() => setGambar("")}>Hapus gambar</button></div>}

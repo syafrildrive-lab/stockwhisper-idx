@@ -1469,4 +1469,50 @@ const sheetR=sheet;sheet=k=>{if(k=='fx'){$('sheet').innerHTML='';window.resetCar
  });
 })();
 </script>
+<style>#zona{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}#hz{position:absolute;top:48px;right:74px;z-index:6;min-height:32px;padding:0 12px;border:1px solid #2c2c2c;border-radius:16px;background:#24252a;color:#f4f4f5;font-size:12px}#hz[hidden]{display:none}</style>
+<script>
+// gambar buatan AI: kanvas dan state sendiri, terpisah dari drawing pengguna
+(()=>{
+ const w=$('wrap'),cv=document.createElement('canvas'),x=cv.getContext('2d'),tombol=document.createElement('button');
+ cv.id='zona';w.insertBefore(cv,$('cv'));
+ tombol.id='hz';tombol.type='button';tombol.textContent='Hapus gambar AI';tombol.hidden=true;w.appendChild(tombol);
+ let data=null,kunci='',lalu='',jalan=false;
+ const kini=()=>ticker+'|'+tf,merah=t=>t==='resistance'||t==='supply';
+ const hapus=()=>{data=null;lalu='';tombol.hidden=true;x.clearRect(0,0,cv.width,cv.height);return true};
+ tombol.onclick=hapus;
+ const waktu=t=>typeof t==='number'?(t>1e11?t/1000:t):Date.parse(String(t).replace(' ','T')+(String(t).length>10?':00Z':'T00:00:00Z'))/1000;
+ const posisiX=t=>{const n=waktu(t);if(!candles.length||!(n>=candles[0].time))return null;let c=candles[0];for(const k of candles){if(k.time>n)break;c=k}return ts.timeToCoordinate(c.time)};
+ // dicek tiap frame: zoom, geser (termasuk skala harga) dan resize ikut terbaca
+ function bingkai(){
+  if(data&&kini()!==kunci)hapus();
+  if(!data){jalan=false;return}
+  requestAnimationFrame(bingkai);
+  const W=w.clientWidth,H=w.clientHeight,d=devicePixelRatio||1,kanan=W-chart.priceScale('right').width(),bawah=H-ts.height(),Y=p=>series.priceToCoordinate(p);
+  const z=data.zones.map(v=>[Y(v.top),Y(v.bottom)]),l=data.lines.map(v=>Y(v.price)),t=data.labels.map(v=>[posisiX(v.time),Y(v.price)]);
+  const tanda=JSON.stringify([W,H,d,kanan,bawah,z,l,t]);if(tanda===lalu)return;lalu=tanda;
+  cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);x.beginPath();x.rect(0,0,kanan,bawah);x.clip();x.font='11px system-ui';x.lineWidth=1;
+  data.zones.forEach((v,i)=>{const[a,b]=z[i];if(a==null||b==null)return;const c=merah(v.type)?'242,54,69':'8,153,129';
+   x.fillStyle=`rgba(${c},.16)`;x.fillRect(0,a,kanan,Math.max(1,b-a));x.strokeStyle=`rgba(${c},.7)`;x.strokeRect(.5,a,kanan,Math.max(1,b-a));x.fillStyle=`rgb(${c})`;x.fillText(v.label,6,a+12)});
+  data.lines.forEach((v,i)=>{if(l[i]==null)return;x.setLineDash(v.style==='dashed'?[5,4]:[]);x.strokeStyle='#8ab4f8';x.beginPath();x.moveTo(0,l[i]);x.lineTo(kanan,l[i]);x.stroke();x.setLineDash([]);
+   const teks=(v.label+' '+fmt(v.price)).trim();x.fillStyle='#8ab4f8';x.fillText(teks,kanan-x.measureText(teks).width-6,l[i]-4)});
+  data.labels.forEach((v,i)=>{const[a,b]=t[i];if(a==null||b==null)return;x.fillStyle='#f4f4f5';x.fillText(v.text,a-x.measureText(v.text).width/2,b-6)});
+ }
+ Object.assign(window.__swChart,{
+  tandaiZona(m){
+   if(!hist.length)throw Error('Data harga belum termuat');
+   const min=Math.min(...hist.map(c=>c.low))*.5,maks=Math.max(...hist.map(c=>c.high))*1.5;
+   const sah=v=>Number.isFinite(+v)&&+v>=min&&+v<=maks,teks=v=>String(v??'').slice(0,40),arr=v=>Array.isArray(v)?v.filter(Boolean):[];
+   const zones=arr(m?.zones).filter(v=>['resistance','support','supply','demand'].includes(v.type)&&sah(v.top)&&sah(v.bottom)).slice(0,4)
+    .map(v=>({type:v.type,top:Math.max(+v.top,+v.bottom),bottom:Math.min(+v.top,+v.bottom),label:teks(v.label||v.type)}));
+   const lines=arr(m?.lines).filter(v=>sah(v.price)).slice(0,6).map(v=>({price:+v.price,label:teks(v.label),style:v.style==='dashed'?'dashed':'solid'}));
+   const labels=arr(m?.labels).filter(v=>sah(v.price)&&Number.isFinite(waktu(v.time))).slice(0,8).map(v=>({text:teks(v.text),price:+v.price,time:v.time}));
+   if(!zones.length&&!lines.length&&!labels.length)throw Error('Tidak ada zona, garis, atau label yang sesuai rentang harga chart');
+   data={zones,lines,labels};kunci=kini();lalu='';tombol.hidden=false;if(!jalan){jalan=true;bingkai()}
+   return{zona:zones.length,garis:lines.length,label:labels.length};
+  },
+  hapusZona:hapus,
+  adaZona:()=>!!data&&kini()===kunci
+ });
+})();
+</script>
 </body></html>
