@@ -238,7 +238,7 @@ const CSS = `
 @property --sw-sudut{syntax:"<angle>";initial-value:0deg;inherits:true}
 .swp-bingkai{position:relative;isolation:isolate;padding:1px;border-radius:16px}
 .swp-bingkai::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;padding:1.5px;pointer-events:none;background:linear-gradient(90deg,#2563eb,#22d3ee,#8b5cf6);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-.swp-bingkai.putar::before{background:conic-gradient(from var(--sw-sudut,0deg),transparent 0deg,#2563eb 50deg,#22d3ee 85deg,transparent 130deg,transparent 215deg,#8b5cf6 265deg,transparent 315deg);animation:none}
+.swp-bingkai.putar::before{background:conic-gradient(from var(--sw-sudut,0deg),#fff 0deg,rgba(255,255,255,.45) 35deg,rgba(255,255,255,.14) 90deg,rgba(255,255,255,.14) 300deg,rgba(255,255,255,.45) 340deg,#fff 360deg);animation:none}
 .swp-bingkai.putar.mikir::before{animation-duration:1.2s}
 @keyframes sw-muter{to{--sw-sudut:360deg}}
 .swp-kotak{position:relative;z-index:1;margin:0;background:#1a1b1f;border-radius:15px;overflow:hidden}
